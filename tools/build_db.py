@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Build a MaxDic database from a finished dictionary folder.
+
+usage: build_db.py PAIR_DIR OUT_DIR [--check 200]
+
+PAIR_DIR is named <anything>-<source>-<target> and holds build_full.py, the lexicon and the translations.
+The articles come from the functions of that build_full.py, so the text equals the e-reader edition.
+Nothing inside PAIR_DIR is changed.
+"""
+import argparse
+import contextlib
+import datetime
+import glob
+import html
+import importlib.util
+import json
+import os
+import random
+import re
+import sqlite3
+import sys
+import unicodedata
+
+APPLICATION_ID = 0x4D584443  # "MXDC"
+USER_VERSION = 1
+SAMPLES = ("Haus", "hob", "Träumen", "Ungeziefer", "ungeheueren", "aufstehen", "See", "Bank")
+
+SCHEMA = """
+CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE entry(
+    id INTEGER PRIMARY KEY,
+    lemma TEXT NOT NULL,
+    pos TEXT NOT NULL,
+    gender TEXT,
+    plural TEXT,
+    verb_forms TEXT,
+    ipa TEXT,
+    note TEXT,
+    senses TEXT NOT NULL
+);
+CREATE TABLE form(key TEXT NOT NULL, entry INTEGER NOT NULL, PRIMARY KEY(key, entry)) WITHOUT ROWID;
+"""
+
+
+def normalize(text):
+    """The app uses the same steps for the selected word. Keep both in sync."""
+    return unicodedata.normalize("NFC", text).replace("\u2019", "'").lower()
+
+
+def keys(word, source):
+    key = normalize(word)
+    found = {key}
+    if source == "de" and "ß" in key:
+        found.add(key.replace("ß", "ss"))
+    return found
+
+
+def load_builder(pair_dir):
+    path = os.path.join(pair_dir, "build_full.py")
+    spec = importlib.util.spec_from_file_location("build_full", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(module)
+    return module
+
+
+def first_existing(pair_dir, names):
+    for name in names:
+        path = os.path.join(pair_dir, name)
+        if os.path.exists(path):
+            return path
+    sys.exit(f"none of these exist in {pair_dir}: {', '.join(names)}")
+
+
+def read_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def load_translations(folder):
+    """The same merge as main() of build_full.py: register labels from the second pass replace the senses."""
+    found = {}
+    for path in sorted(glob.glob(os.path.join(folder, "cache", "*.json"))):
+        for row in read_json(path):
+            found[(row["lemma"], row["pos"])] = row
+    for path in sorted(glob.glob(os.path.join(folder, "rude", "cache", "*.json"))):
+        for row in read_json(path):
+            key = (row["lemma"], row["pos"])
+            if key in found and row.get("ru"):
+                found[key] = dict(found[key], ru=row["ru"])
+    return found
+
+
+def load_articles(builder, lexicon, translations):
+    """(lexicon entry, translation) pairs in article order."""
+    groups = {}
+    with open(lexicon, encoding="utf-8") as f:
+        for line in f:
+            entry = json.loads(line)
+            translation = translations.get((entry["lemma"], entry["pos"]))
+            if translation and translation.get("ru"):
+                groups.setdefault(entry["lemma"], []).append((entry, translation))
+    order = {pos: i for i, pos in enumerate(builder.POS_ORDER)}
+    for lemma in sorted(groups, key=lambda w: (w.lower(), w)):
+        yield from sorted(groups[lemma], key=lambda pair: order.get(pair[0]["pos"], 99))
+
+
+def senses_and_note(builder, entry, translation):
+    args = [entry["lemma"], translation.get("ru", [])]
+    if builder.clean_ru.__code__.co_argcount > 2:
+        args.append(entry["pos"])
+    senses = [" ".join(builder.dash(sense).split()) for sense in builder.clean_ru(*args)]
+    note = builder.dash(builder.fix_words(builder.fix_note(entry, translation.get("note", "").strip())))
+    return [sense for sense in senses if sense], note
+
+
+def attribution(builder_path):
+    with open(builder_path, encoding="utf-8") as f:
+        source = f.read()
+    match = re.search(r"<small>(Daten: .*?|Data: .*?|Datos: .*?|Données.*?: .*?|Dati: .*?)</small>", source)
+    if not match:
+        sys.exit("no attribution line found in build_full.py")
+    line = match.group(1).lower()
+    if "wiktionary" not in line:
+        sys.exit("the attribution line does not name Wiktionary")
+    sites = sorted(set(re.findall(r"\b[a-z]{2}\.wiktionary\.org", match.group(1))))
+    where = f" ({', '.join(sites)})" if sites else ""
+    return f"Based on data from Wiktionary{where} and its contributors" + (
+        ", extracted with Wiktextract (Kaikki.org)." if "wiktextract" in line and "kaikki.org" in line else "."
+    )
+
+
+def write_database(path, articles, builder, meta):
+    source = meta["source"]
+    kept = []
+    with contextlib.closing(sqlite3.connect(path)) as db:
+        db.execute("PRAGMA page_size = 4096")
+        db.execute("PRAGMA journal_mode = DELETE")
+        db.execute(f"PRAGMA application_id = {APPLICATION_ID}")
+        db.execute(f"PRAGMA user_version = {USER_VERSION}")
+        db.executescript(SCHEMA)
+        forms = set()
+        for entry, translation in articles:
+            senses, note = senses_and_note(builder, entry, translation)
+            if not senses:
+                continue
+            number = len(kept) + 1
+            optional = [entry.get(name) or None for name in ("gender", "plural", "verb_forms", "ipa")]
+            db.execute(
+                "INSERT INTO entry VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (number, entry["lemma"], entry["pos"], *optional, note or None, "\n".join(senses)),
+            )
+            for word in [entry["lemma"], *entry["forms"]]:
+                forms.update((key, number) for key in keys(word, source) if key)
+            kept.append((entry, translation))
+        db.executemany("INSERT INTO form VALUES (?, ?)", sorted(forms))
+        db.executemany("INSERT INTO meta VALUES (?, ?)", {**meta, "entries": str(len(kept))}.items())
+        db.commit()
+        db.execute("ANALYZE")
+        db.execute("VACUUM")
+    return kept
+
+
+def block_lines(body):
+    text = re.sub(r"<br/>|</div>", "\n", body)
+    return [html.unescape(re.sub(r"<[^>]+>", "", line)) for line in text.split("\n") if line.strip()]
+
+
+def check(path, kept, builder, count):
+    with contextlib.closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as db:
+        db.row_factory = sqlite3.Row
+        one = lambda sql, *args: db.execute(sql, args).fetchone()[0]
+        print("integrity:", one("PRAGMA integrity_check"))
+        print("entries:", one("SELECT count(*) FROM entry"))
+        print("form rows:", one("SELECT count(*) FROM form"))
+        print("keys:", one("SELECT count(DISTINCT key) FROM form"))
+        print("ambiguous keys:", one("SELECT count(*) FROM (SELECT 1 FROM form GROUP BY key HAVING count(*) > 1)"))
+        print("size:", os.path.getsize(path))
+        print("meta:", dict(db.execute("SELECT key, value FROM meta").fetchall()))
+        print("pos:", {r[0]: r[1] for r in db.execute("SELECT pos, count(*) FROM entry GROUP BY pos ORDER BY 2 DESC")})
+        for word in SAMPLES if one("SELECT value FROM meta WHERE key = 'source'") == "de" else ():
+            print(f"\n[{word}]")
+            for row in db.execute(
+                "SELECT e.* FROM form f JOIN entry e ON e.id = f.entry WHERE f.key = ? ORDER BY e.id", (normalize(word),)
+            ):
+                print(dict(row))
+        numbers = random.Random(1).sample(range(1, len(kept) + 1), min(count, len(kept)))
+        mismatches = 0
+        for number in numbers:
+            entry, translation = kept[number - 1]
+            row = db.execute("SELECT * FROM entry WHERE id = ?", (number,)).fetchone()
+            expected = ["- " + sense for sense in row["senses"].split("\n")] + ([row["note"]] if row["note"] else [])
+            actual = block_lines(builder.block(entry, translation)[1])
+            if row["lemma"] != entry["lemma"] or expected != actual:
+                mismatches += 1
+                print("MISMATCH", entry["lemma"], expected, actual)
+        print(f"\ncompared with block(): {len(numbers)}, mismatches: {mismatches}")
+    return mismatches == 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Build a MaxDic database from a finished dictionary folder.")
+    parser.add_argument("pair_dir")
+    parser.add_argument("out_dir")
+    parser.add_argument("--check", type=int, default=200, help="random entries to compare with the e-reader edition")
+    args = parser.parse_args()
+
+    pair_dir = os.path.abspath(args.pair_dir)
+    match = re.search(r"-([a-z]{2,3})-([a-z]{2,3})$", pair_dir)
+    if not match:
+        sys.exit("the folder name must end with -<source>-<target>")
+    source, target = match.groups()
+
+    builder = load_builder(pair_dir)
+    lexicon = first_existing(pair_dir, ["final/lexicon.jsonl", "data/lexicon_final.jsonl", "data/lexicon.jsonl"])
+    translations = os.path.dirname(first_existing(pair_dir, ["final/cache", "full/cache"]))
+    meta = {
+        "source": source,
+        "target": target,
+        "built": datetime.date.today().isoformat(),
+        "license": "CC BY-SA 4.0",
+        "attribution": attribution(os.path.join(pair_dir, "build_full.py")),
+    }
+
+    os.makedirs(args.out_dir, exist_ok=True)
+    path = os.path.join(args.out_dir, f"maxdic-{source}-{target}.db")
+    draft = path + ".tmp"
+    if os.path.exists(draft):
+        os.remove(draft)
+    articles = load_articles(builder, lexicon, load_translations(translations))
+    kept = write_database(draft, articles, builder, meta)
+    if not check(draft, kept, builder, args.check):
+        sys.exit("the database differs from the e-reader edition, not saved")
+    os.replace(draft, path)
+    print(path)
+
+
+if __name__ == "__main__":
+    main()
