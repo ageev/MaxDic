@@ -33,21 +33,25 @@ class LookupActivity : Activity() {
 
     private fun card(text: String): View {
         if (Dictionaries.all(this).isEmpty()) {
-            return sheet {
+            return sheet(SheetActions(close = ::finish)) {
                 addView(label(getString(R.string.no_dictionaries), 17f).topDp(6))
                 addView(
                     button(getString(R.string.button_add)) {
-                        startActivity(Intent(context, MainActivity::class.java))
+                        startActivity(MainActivity.intent(context))
                         finish()
                     }.topDp(10),
                 )
             }
         }
-        val found = Dictionaries.find(this, text) ?: return sheet {
+        val found = Dictionaries.find(this, text) ?: return sheet(SheetActions(close = ::finish)) {
             addView(label(firstWord(text).take(MAX_SHOWN), 30f, bold = true).topDp(6))
             addView(label(getString(R.string.not_found), 17f, R.color.muted).topDp(6))
         }
-        return sheet { addArticles(found) }
+        val open = {
+            startActivity(MainActivity.intent(this, found.word))
+            finish()
+        }
+        return sheet(SheetActions(open, ::finish)) { addArticles(found) }
     }
 
     private companion object {

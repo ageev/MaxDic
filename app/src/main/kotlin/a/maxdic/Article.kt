@@ -14,7 +14,7 @@ import android.widget.ScrollView
 import java.util.Locale
 
 /** The card at the bottom of the screen, the same for every way to look a word up. */
-internal fun Context.sheet(content: LinearLayout.() -> Unit): View {
+internal fun Context.sheet(actions: SheetActions, content: LinearLayout.() -> Unit): View {
     val column = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         content()
@@ -25,12 +25,12 @@ internal fun Context.sheet(content: LinearLayout.() -> Unit): View {
             setColor(getColor(R.color.line))
         }
     }
-    return LinearLayout(this).apply {
+    val scroll = LimitedScroll(this).apply { addView(column) }
+    return SheetLayout(this, actions).apply {
+        scroller = scroll
         orientation = LinearLayout.VERTICAL
         background = sheetBackground()
         elevation = dp(SHEET_ELEVATION_DP).toFloat()
-        // Swallows taps, so that only a tap outside closes the card.
-        isClickable = true
         padDp(20, 10)
         addView(
             handle,
@@ -39,7 +39,7 @@ internal fun Context.sheet(content: LinearLayout.() -> Unit): View {
                 bottomMargin = dp(10)
             },
         )
-        addView(LimitedScroll(this@sheet).apply { addView(column) })
+        addView(scroll)
         setOnApplyWindowInsetsListener { view, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             view.setPadding(dp(20) + bars.left, dp(10), dp(20) + bars.right, dp(16) + bars.bottom)

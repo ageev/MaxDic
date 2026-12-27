@@ -3,6 +3,7 @@ package a.maxdic
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.LocaleManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -13,10 +14,13 @@ import android.text.InputType
 import android.text.TextUtils
 import android.text.TextWatcher
 import android.view.WindowInsets
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import kotlin.concurrent.thread
 
 /** Search, and with an empty search field the dictionaries and settings. */
@@ -24,6 +28,13 @@ class MainActivity : Activity() {
 
     private lateinit var search: EditText
     private lateinit var content: LinearLayout
+
+    /** The word whose full article is open. Typing anything else goes back to the list. */
+    private var opened: String? = null
+
+    /** What was typed before a result was tapped. */
+    private var typed: String? = null
+    private val backToList = OnBackInvokedCallback { typed?.let(search::setText) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,6 +68,29 @@ class MainActivity : Activity() {
             }
         }
         setContentView(scroll)
+        if (savedInstanceState == null) openFrom(intent) else opened = savedInstanceState.getString(WORD)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openFrom(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(WORD, opened)
+    }
+
+    private fun openFrom(intent: Intent) {
+        intent.getStringExtra(WORD)?.let(::open)
+    }
+
+    private fun open(word: String) {
+        opened = word
+        search.setText(word)
+        search.setSelection(search.length())
+        search.clearFocus()
+        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(search.windowToken, 0)
     }
 
     override fun onResume() {
@@ -67,7 +101,17 @@ class MainActivity : Activity() {
     private fun refresh() {
         content.removeAllViews()
         val text = search.text.toString().trim()
-        if (text.isEmpty()) showHome() else showResults(text)
+        if (text != opened) {
+            opened = null
+            typed = null
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backToList)
+        }
+        val found = opened?.let { Dictionaries.find(this, it) }
+        when {
+            text.isEmpty() -> showHome()
+            found != null -> content.addArticles(found)
+            else -> showResults(text)
+        }
     }
 
     private fun showResults(text: String) {
@@ -94,11 +138,10 @@ class MainActivity : Activity() {
             },
         )
         setOnClickListener {
-            startActivity(
-                Intent(context, LookupActivity::class.java)
-                    .setAction(Intent.ACTION_PROCESS_TEXT)
-                    .putExtra(Intent.EXTRA_PROCESS_TEXT, entry.lemma),
-            )
+            val before = search.text.toString()
+            open(entry.lemma)
+            typed = before
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, backToList)
         }
     }
 
@@ -196,8 +239,13 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private companion object {
-        const val REQUEST_FILE = 1
-        val LANGUAGE_TAGS = listOf("", "en", "ru")
+    internal companion object {
+        private const val REQUEST_FILE = 1
+        private const val WORD = "word"
+        private val LANGUAGE_TAGS = listOf("", "en", "ru")
+
+        /** Opens the app, with the full article of [word] if there is one. */
+        fun intent(context: Context, word: String? = null): Intent =
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(WORD, word)
     }
 }

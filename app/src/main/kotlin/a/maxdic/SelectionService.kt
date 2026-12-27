@@ -93,7 +93,14 @@ class SelectionService : AccessibilityService() {
         val root = FrameLayout(ui).apply {
             setPadding(0, dp(SHADOW_DP), 0, 0)
             clipToPadding = false
-            addView(ui.sheet { addArticles(found) })
+            val actions = SheetActions(
+                open = {
+                    hide()
+                    startActivity(MainActivity.intent(context, found.word))
+                },
+                close = ::hide,
+            )
+            addView(ui.sheet(actions) { addArticles(found) })
             setOnTouchListener { _, touch ->
                 if (touch.actionMasked == MotionEvent.ACTION_OUTSIDE) hide()
                 false
