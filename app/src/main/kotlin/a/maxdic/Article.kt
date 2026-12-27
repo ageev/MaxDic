@@ -98,7 +98,7 @@ private fun Context.grammar(entry: Entry): String? =
         .joinToString(" · ")
         .ifEmpty { null }
 
-/** For example "German → Russian", in the interface language. */
+/** For example "German - Russian", in the interface language. */
 internal fun Context.pairName(dictionary: Dictionary): String {
     val ui = resources.configuration.locales[0]
     fun name(code: String) = Locale.forLanguageTag(code).getDisplayLanguage(ui)

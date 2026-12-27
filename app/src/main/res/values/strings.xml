@@ -25,7 +25,7 @@
     <string name="service_off">Off</string>
     <string name="service_hint">MaxDic receives only the text block in which you select a word. It cannot read the rest of the screen or press anything.</string>
     <string name="button_service">Open accessibility settings</string>
-    <string name="pair" translatable="false">%1$s → %2$s</string>
+    <string name="pair" translatable="false">%1$s - %2$s</string>
     <string name="plural">pl. %1$s</string>
     <string name="pos_noun">noun</string>
     <string name="pos_verb">verb</string>

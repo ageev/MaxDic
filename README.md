@@ -24,7 +24,7 @@ Some screens built with Jetpack Compose, such as the subject line in Proton Mail
 
 ## Install
 
-Download the APK from Releases and open it on the phone. Builds before 0.5 used throwaway keys, so uninstall them once. Later builds update in place.
+There are no releases yet. Open the latest successful run on the [Actions page](https://github.com/ageev/MaxDic/actions), download the `MaxDic` artifact (this needs a GitHub account), unpack it and open `MaxDic.apk` on the phone. Builds before 0.5 used throwaway keys, so uninstall them once. Later builds update in place.
 
 ## Add a dictionary
 
