@@ -17,7 +17,7 @@ internal class Results(
     val best: Found?,
     /** Nothing matches, so these are words that look alike. */
     val similar: Boolean,
-    /** A Russian word was typed, but the dictionary is too old for that. */
+    /** A word of the target language was typed, but the dictionary is too old for that. */
     val outdated: Boolean,
 )
 
@@ -34,19 +34,24 @@ internal object Dictionaries {
         opened(context).values.toList().also { list = it }
     }
 
-    /** The whole selection if it is an entry of its own, otherwise its first word. */
+    /**
+     * The whole selection if it is an entry of its own, otherwise its first word.
+     * With [both] it may also be a word of the target language, if no dictionary has it as a source word.
+     */
     @Synchronized
-    fun find(context: Context, selection: String): Found? {
+    fun find(context: Context, selection: String, both: Boolean = true): Found? {
         val whole = Normalizer.normalize(selection, Normalizer.Form.NFC).trim { !it.isLetterOrDigit() }
         val words = listOf(whole.takeIf { it.length <= MAX_PHRASE }, firstWord(whole))
         return words.filterNotNull().filter { it.isNotEmpty() }.distinct().firstNotNullOfOrNull { word ->
-            opened(context).values
-                .map { Hit(it, if (Russian.isRussian(word)) it.translate(word, MAX_TRANSLATIONS) else it.lookup(word)) }
-                .filter { it.entries.isNotEmpty() }
+            hits(context) { it.lookup(word) }
+                .ifEmpty { if (both) hits(context) { it.translate(word, MAX_TRANSLATIONS) } else emptyList() }
                 .ifEmpty { null }
                 ?.let { Found(word, it) }
         }
     }
+
+    private fun hits(context: Context, entries: (Dictionary) -> List<Entry>): List<Hit> =
+        opened(context).values.map { Hit(it, entries(it)) }.filter { it.entries.isNotEmpty() }
 
     /**
      * Words for what was typed so far, in both directions. May take a while, so call it off the main thread.
@@ -55,18 +60,26 @@ internal object Dictionaries {
     @Synchronized
     fun search(context: Context, dictionary: Dictionary, text: String): Results? {
         if (dictionary !in opened(context).values) return null
-        val russian = Russian.isRussian(text)
-        val matches = if (russian) {
-            dictionary.translate(text, MAX_SUGGESTIONS) + dictionary.suggestTranslations(text, MAX_SUGGESTIONS)
-        } else {
-            dictionary.lookup(text) + dictionary.suggest(text, MAX_SUGGESTIONS)
-        }
-        val entries = matches.ifEmpty { dictionary.similar(text, MAX_SUGGESTIONS) }.distinctBy(Entry::lemma).take(MAX_SUGGESTIONS)
+        // Words of the target language may take half of the list if the text can be in either language.
+        val target = dictionary.isTarget(text)
+        val limit = if (target || dictionary.target == "ru") MAX_SUGGESTIONS else MAX_SUGGESTIONS / 2
+        val back = target || dictionary.target != "ru"
+        fun both(source: (String, Int) -> List<Entry>, translations: (String, Int) -> List<Entry>) =
+            (if (target) emptyList() else source(text, limit)) + if (back) translations(text, limit) else emptyList()
+
+        val exact = both({ word, _ -> dictionary.lookup(word) }, dictionary::translate)
+        // Missing accents are a safer guess than a longer word with the same beginning.
+        val accented = if (exact.isEmpty() && back) dictionary.accentedTranslations(text, limit) else emptyList()
+        val matches = exact + accented + both(dictionary::suggest, dictionary::suggestTranslations)
+        val entries = matches
+            .ifEmpty { both(dictionary::similar, dictionary::similarTranslations) }
+            .distinctBy(Entry::lemma)
+            .take(MAX_SUGGESTIONS)
         return Results(
             entries = entries,
             best = entries.firstOrNull()?.let { article(context, dictionary, it.lemma) },
             similar = matches.isEmpty(),
-            outdated = russian && !dictionary.reversible && dictionary.target == "ru",
+            outdated = target && !dictionary.reversible,
         )
     }
 
@@ -133,6 +146,6 @@ internal object Dictionaries {
     private const val MAX_PHRASE = 60
     private const val MAX_SUGGESTIONS = 30
 
-    /** Full articles for a Russian word in the popup. */
+    /** Full articles for a word of the target language in the popup. */
     private const val MAX_TRANSLATIONS = 3
 }

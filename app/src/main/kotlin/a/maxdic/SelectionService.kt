@@ -88,10 +88,9 @@ class SelectionService : AccessibilityService() {
     @SuppressLint("ClickableViewAccessibility")
     private fun show(text: String) {
         hide()
-        // Russian text is for the search and the menu item. A popup over every Russian selection would be in the way.
-        if (Russian.isRussian(text)) return
         // Without an answer nothing appears: the reader may have selected the text for something else.
-        val found = Dictionaries.find(this, text) ?: return
+        // Translating back is for the search and the menu item. A popup over every Russian selection would be in the way.
+        val found = Dictionaries.find(this, text, both = false) ?: return
         val ui = localized()
         // The strip above the sheet leaves room for its shadow, which a window would otherwise cut off.
         val root = FrameLayout(ui)

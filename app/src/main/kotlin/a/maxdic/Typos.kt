@@ -13,6 +13,8 @@ internal object Typos {
         "es" to mapOf('a' to "á", 'e' to "é", 'i' to "í", 'n' to "ñ", 'o' to "ó", 'u' to "úü"),
         "fr" to mapOf('a' to "àâ", 'c' to "ç", 'e' to "éèêë", 'i' to "îï", 'o' to "ô", 'u' to "ùûü"),
         "it" to mapOf('a' to "à", 'e' to "èé", 'i' to "ì", 'o' to "ò", 'u' to "ù"),
+        "pl" to mapOf('a' to "ą", 'c' to "ć", 'e' to "ę", 'l' to "ł", 'n' to "ń", 'o' to "ó", 's' to "ś", 'z' to "źż"),
+        "tr" to mapOf('c' to "ç", 'g' to "ğ", 'i' to "ı", 'o' to "ö", 's' to "ş", 'u' to "ü", 'ı' to "i"),
     )
 
     private fun alphabet(language: String) = when (language) {

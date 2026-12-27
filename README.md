@@ -34,7 +34,7 @@ The files come from the [dictionaries release](https://github.com/ageev/MaxDic/r
 - Show the popup right after the selection, with no menu tap (optional, see below).
 - Tap the popup or swipe it up to open the word in the app, swipe it down to close it.
 - Find a word by any of its forms and show similar words if it is misspelled.
-- Search from Russian too, in the dictionaries that translate into Russian.
+- Search in both directions: type a word of either language.
 - Interface in English and Russian.
 
 ## Popup on selection
