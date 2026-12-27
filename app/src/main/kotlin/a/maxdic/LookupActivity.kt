@@ -62,7 +62,10 @@ class LookupActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             isClickable = true
             background = sheetBackground()
-            addView(label(text?.trim()?.take(MAX_SHOWN) ?: "(пусто)", 28f, bold = true))
+            elevation = dp(SHEET_ELEVATION_DP).toFloat()
+            val selection = text?.trim()?.take(MAX_SHOWN)?.toString() ?: "(пусто)"
+            addView(label(firstWord(selection), 28f, bold = true))
+            if (firstWord(selection) != selection) addView(label("Выделено: $selection", 16f))
             addView(label("Вход: $entry", 16f))
             addView(label("Откуда: ${referrer?.host ?: "неизвестно"}", 16f))
             addView(timing)

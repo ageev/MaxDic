@@ -26,8 +26,16 @@ internal fun View.padDp(horizontal: Int, vertical: Int) {
     setPadding(h, v, h, v)
 }
 
+private val WORD = Regex("""[\p{L}\p{M}\p{N}]+(?:['\u2019-][\p{L}\p{M}\p{N}]+)*""")
+
+/** The first word of a selection, without the punctuation around it. */
+internal fun firstWord(selection: String): String = WORD.find(selection)?.value ?: selection
+
+internal const val SHEET_ELEVATION_DP = 16
+
 internal fun Context.sheetBackground() = GradientDrawable().apply {
     val r = dp(28).toFloat()
     cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
     setColor(getColor(R.color.bg))
+    setStroke(dp(1), getColor(R.color.line))
 }

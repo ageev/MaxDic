@@ -11,7 +11,7 @@ android {
         applicationId = "a.maxdic"
         minSdk = 36
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2-probe"
+        versionCode = 3
+        versionName = "0.3-probe"
     }
 }

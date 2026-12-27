@@ -14,6 +14,7 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import java.util.concurrent.Executors
 
@@ -81,8 +82,12 @@ class SelectionService : AccessibilityService() {
         main.postDelayed({
             reader.execute {
                 if (source?.isEditable == true || source?.isPassword == true) return@execute
-                val found = selected?.let { Found(it, "событие") } ?: source?.let(::fromNode) ?: fromScreen()
-                SelectionLog.add("$app, $kind $range: ${found?.let { "${it.text.take(40)} (${it.how})" } ?: "слова нет"}")
+                // An event may carry only the part that was just added, so the longest answer wins.
+                val answers = listOfNotNull(selected?.let { Found(it, "событие") }, source?.let(::fromNode))
+                    .ifEmpty { listOfNotNull(fromScreen()) }
+                val found = answers.maxByOrNull { it.text.length }
+                val seen = answers.joinToString { "${it.text.take(40)} (${it.how})" }.ifEmpty { "слова нет" }
+                SelectionLog.add("$app, $kind $range: $seen")
                 if (found != null) main.post { if (current == generation) show(found, app, at) }
             }
         }, SETTLE_MS)
@@ -100,8 +105,11 @@ class SelectionService : AccessibilityService() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) return null
         val selection = node.selection ?: return null
         val start = selection.start?.node ?: return null
-        if (start != selection.end?.node) return null
-        return start.text?.slice(selection.start.offset, selection.end.offset)?.let { Found(it, "страница") }
+        val text = start.text ?: return null
+        // A selection across several nodes is cut at the end of the first one: only its first word is needed.
+        val sameNode = start == selection.end?.node
+        val end = if (sameNode) selection.end.offset else minOf(text.length, selection.start.offset + MAX_SELECTION)
+        return text.slice(selection.start.offset, end)?.let { Found(it, if (sameNode) "страница" else "страница, начало") }
     }
 
     private fun fromScreen(): Found? {
@@ -128,8 +136,11 @@ class SelectionService : AccessibilityService() {
         val sheet = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = sheetBackground()
+            elevation = dp(SHEET_ELEVATION_DP).toFloat()
             padDp(20, 20)
-            addView(label(found.text, 28f, bold = true))
+            val word = firstWord(found.text)
+            addView(label(word, 28f, bold = true))
+            if (word != found.text) addView(label("Выделено: ${found.text}", 16f))
             addView(label("Вход: сразу по выделению (${found.how})", 16f))
             addView(label("Откуда: $app", 16f))
             addView(timing)
@@ -138,6 +149,12 @@ class SelectionService : AccessibilityService() {
                 view.setPadding(dp(20), dp(20), dp(20), dp(20) + bars.bottom)
                 insets
             }
+        }
+        // The strip above the sheet leaves room for its shadow, which a window would otherwise cut off.
+        val root = FrameLayout(this).apply {
+            setPadding(0, dp(SHADOW_DP), 0, 0)
+            clipToPadding = false
+            addView(sheet)
             setOnTouchListener { view, touch ->
                 if (touch.actionMasked == MotionEvent.ACTION_OUTSIDE) hide()
                 if (touch.actionMasked == MotionEvent.ACTION_UP) view.performClick()
@@ -159,11 +176,11 @@ class SelectionService : AccessibilityService() {
             gravity = Gravity.BOTTOM
             fitInsetsTypes = 0
         }
-        getSystemService(WindowManager::class.java).addView(sheet, params)
-        popup = sheet
-        sheet.viewTreeObserver.registerFrameCommitCallback {
+        getSystemService(WindowManager::class.java).addView(root, params)
+        popup = root
+        root.viewTreeObserver.registerFrameCommitCallback {
             val ms = SystemClock.uptimeMillis() - eventTime
-            sheet.post { timing.text = "от выделения до карточки: $ms мс" }
+            root.post { timing.text = "от выделения до карточки: $ms мс" }
         }
     }
 
@@ -176,5 +193,6 @@ class SelectionService : AccessibilityService() {
         const val SETTLE_MS = 120L
         const val SCAN_MS = 400L
         const val MAX_SELECTION = 200
+        const val SHADOW_DP = 24
     }
 }
