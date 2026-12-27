@@ -45,29 +45,29 @@ class LookupActivity : Activity() {
 
         root.viewTreeObserver.registerFrameCommitCallback {
             val ms = SystemClock.elapsedRealtime() - from
-            root.post { timing.text = "${if (cold) "холодный старт" else "тёплый старт"}: $ms мс" }
+            root.post { timing.text = getString(if (cold) R.string.popup_cold_start else R.string.popup_warm_start, ms) }
         }
     }
 
     private fun sheet(intent: Intent, timing: View): LinearLayout {
         val (text, entry) = when (intent.action) {
             Intent.ACTION_PROCESS_TEXT ->
-                intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) to "пункт MaxDic в меню"
+                intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) to R.string.popup_entry_menu
             Intent.ACTION_TRANSLATE ->
-                intent.getCharSequenceExtra(Intent.EXTRA_TEXT) to "системное «Перевести»"
+                intent.getCharSequenceExtra(Intent.EXTRA_TEXT) to R.string.popup_entry_translate
             else ->
-                intent.getCharSequenceExtra(Intent.EXTRA_TEXT) to "«Поделиться»"
+                intent.getCharSequenceExtra(Intent.EXTRA_TEXT) to R.string.popup_entry_share
         }
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             isClickable = true
             background = sheetBackground()
             elevation = dp(SHEET_ELEVATION_DP).toFloat()
-            val selection = text?.trim()?.take(MAX_SHOWN)?.toString() ?: "(пусто)"
+            val selection = text?.trim()?.take(MAX_SHOWN)?.toString() ?: getString(R.string.popup_empty)
             addView(label(firstWord(selection), 28f, bold = true))
-            if (firstWord(selection) != selection) addView(label("Выделено: $selection", 16f))
-            addView(label("Вход: $entry", 16f))
-            addView(label("Откуда: ${referrer?.host ?: "неизвестно"}", 16f))
+            if (firstWord(selection) != selection) addView(label(getString(R.string.popup_selected, selection), 16f))
+            addView(label(getString(entry), 16f))
+            addView(label(referrer?.host?.let { getString(R.string.popup_app, it) } ?: getString(R.string.popup_app_unknown), 16f))
             addView(timing)
         }
     }

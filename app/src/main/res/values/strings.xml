@@ -1,6 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MaxDic</string>
-    <string name="service_summary">Карточка сразу после выделения слова</string>
-    <string name="service_description">MaxDic видит слово, которое ты выделил в любом приложении, и сразу показывает карточку. Поля ввода и пароли пропускаются. У приложения нет доступа в интернет, последние слова хранятся только в памяти и пропадают при остановке приложения.</string>
+    <string name="app_name" translatable="false">MaxDic</string>
+    <string name="service_summary">Popup right after you select a word</string>
+    <string name="service_description">MaxDic sees the word you select in any app and shows the popup right away. Input fields and passwords are skipped. The app has no internet access. Recent words are kept in memory only and are gone when the app stops.</string>
+
+    <string name="main_title">MaxDic: menu check</string>
+    <string name="main_hint">Turn on the selection popup, then long-press a word here, in the browser and in your reading app.</string>
+    <string name="button_language">Language: %1$s</string>
+    <string name="button_service">Turn on the selection popup</string>
+    <string name="button_refresh">Refresh the report</string>
+    <string name="button_copy">Copy the report</string>
+    <string name="button_translator">Default translator settings</string>
+
+    <string name="language_title">Language</string>
+    <string name="language_system">System default</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_russian" translatable="false">Русский</string>
+
+    <string name="report_languages">Languages: %1$s</string>
+    <string name="report_service_on">Selection popup: on</string>
+    <string name="report_service_off">Selection popup: off</string>
+    <string name="report_menu">Menu items in system order:</string>
+    <string name="report_translators">Apps that can translate:</string>
+    <string name="report_default">Default: %1$s</string>
+    <string name="report_default_none">Default: not chosen</string>
+    <string name="report_suggestions">What the system suggests first:</string>
+    <string name="report_app">%1$s (%2$s)</string>
+    <string name="report_app_system">%1$s (%2$s, system)</string>
+    <string name="report_nothing">nothing</string>
+    <string name="report_error">error: %1$s</string>
+
+    <string name="log_selection">%1$s, selection %2$s: %3$s</string>
+    <string name="log_long_press">%1$s, long press %2$s: %3$s</string>
+    <string name="log_answer">%1$s (%2$s)</string>
+    <string name="log_no_word">no word</string>
+    <string name="how_event">event</string>
+    <string name="how_event_parts">event, parts: %1$d</string>
+    <string name="how_node">node</string>
+    <string name="how_page">page</string>
+    <string name="how_page_start">page, start</string>
+    <string name="how_scan">%1$s, screen scan</string>
+
+    <string name="popup_empty">(empty)</string>
+    <string name="popup_selected">Selected: %1$s</string>
+    <string name="popup_entry_menu">Opened from: MaxDic in the menu</string>
+    <string name="popup_entry_translate">Opened from: system Translate</string>
+    <string name="popup_entry_share">Opened from: Share</string>
+    <string name="popup_entry_selection">Opened from: the selection itself (%1$s)</string>
+    <string name="popup_app">App: %1$s</string>
+    <string name="popup_app_unknown">App: unknown</string>
+    <string name="popup_cold_start">cold start: %1$d ms</string>
+    <string name="popup_warm_start">warm start: %1$d ms</string>
+    <string name="popup_since_selection">selection to popup: %1$d ms</string>
+
+    <string name="sample" translatable="false">Als Gregor Samsa eines Morgens aus unruhigen Träumen erwachte, fand er sich in seinem Bett zu einem ungeheueren Ungeziefer verwandelt.</string>
 </resources>

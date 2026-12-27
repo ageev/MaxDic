@@ -1,6 +1,8 @@
 package a.maxdic
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.app.LocaleManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -25,29 +27,32 @@ import kotlin.concurrent.thread
 class MainActivity : Activity() {
 
     private lateinit var report: TextView
+    private lateinit var language: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        language = button("") { chooseLanguage() }
         report = label("", 14f).apply { setTextIsSelectable(true) }
 
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(label("MaxDic: проверка меню", 26f, bold = true))
-            addView(label("Включи карточку по выделению, потом выдели слово длинным тапом здесь, в браузере и в читалке.", 16f, R.color.muted))
+            addView(label(getString(R.string.main_title), 26f, bold = true))
+            addView(label(getString(R.string.main_hint), 16f, R.color.muted))
             addView(
-                label(SAMPLE, 21f).apply {
+                label(getString(R.string.sample), 21f).apply {
                     setTextIsSelectable(true)
                     textLocales = LocaleList.forLanguageTags("de")
                     setBackgroundColor(getColor(R.color.chip))
                     padDp(16, 16)
                 },
             )
-            addView(button("Включить карточку по выделению") {
+            addView(language)
+            addView(button(getString(R.string.button_service)) {
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             })
-            addView(button("Обновить отчёт") { refresh() })
-            addView(button("Скопировать отчёт") { copyReport() })
-            addView(button("Настройки переводчика по умолчанию") { openTranslatorSettings() })
+            addView(button(getString(R.string.button_refresh)) { refresh() })
+            addView(button(getString(R.string.button_copy)) { copyReport() })
+            addView(button(getString(R.string.button_translator)) { openTranslatorSettings() })
             addView(report)
         }
         val scroll = ScrollView(this).apply {
@@ -63,7 +68,37 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        showLanguage()
         refresh()
+    }
+
+    private fun languageNames() = arrayOf(
+        getString(R.string.language_system),
+        getString(R.string.language_english),
+        getString(R.string.language_russian),
+    )
+
+    /** Position in [LANGUAGE_TAGS]. The system page for app languages may have set the choice too. */
+    private fun chosenLanguage(): Int {
+        val locales = getSystemService(LocaleManager::class.java).applicationLocales
+        return if (locales.isEmpty) 0 else LANGUAGE_TAGS.indexOf(locales[0].language).coerceAtLeast(0)
+    }
+
+    private fun showLanguage() {
+        language.text = getString(R.string.button_language, languageNames()[chosenLanguage()])
+    }
+
+    private fun chooseLanguage() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.language_title)
+            .setSingleChoiceItems(languageNames(), chosenLanguage()) { dialog, which ->
+                dialog.dismiss()
+                getSystemService(LocaleManager::class.java).applicationLocales =
+                    LocaleList.forLanguageTags(LANGUAGE_TAGS[which])
+                // The activity restarts only if the language on screen changes.
+                showLanguage()
+            }
+            .show()
     }
 
     private fun refresh() {
@@ -76,23 +111,23 @@ class MainActivity : Activity() {
 
     private fun buildReport(): String = buildString {
         appendLine("${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (${Build.DISPLAY})")
-        appendLine("Языки: ${resources.configuration.locales.toLanguageTags()}")
+        appendLine(getString(R.string.report_languages, resources.configuration.locales.toLanguageTags()))
         appendLine()
-        appendLine("Карточка по выделению: ${if (SelectionLog.running) "включена" else "выключена"}")
-        SelectionLog.lines().forEach { appendLine("- $it") }
+        appendLine(getString(if (SelectionLog.running) R.string.report_service_on else R.string.report_service_off))
+        SelectionLog.lines().forEach { appendLine("- ${it(this@MainActivity)}") }
         appendLine()
-        appendLine("Пункты меню в порядке системы:")
+        appendLine(getString(R.string.report_menu))
         handlers(Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain")).forEachIndexed { i, app ->
             appendLine("${i + 1}. ${describe(app)}")
         }
         appendLine()
-        appendLine("Кто умеет «Перевести»:")
+        appendLine(getString(R.string.report_translators))
         val translate = Intent(Intent.ACTION_TRANSLATE)
         handlers(translate).forEach { appendLine("- ${describe(it)}") }
-        appendLine("По умолчанию: ${defaultTranslator() ?: "не выбран"}")
+        appendLine(defaultTranslator()?.let { getString(R.string.report_default, it) } ?: getString(R.string.report_default_none))
         appendLine()
-        appendLine("Что система предлагает первым:")
-        for (sample in listOf("Träumen", "hob", SAMPLE)) {
+        appendLine(getString(R.string.report_suggestions))
+        for (sample in listOf("Träumen", "hob", getString(R.string.sample))) {
             appendLine("- ${sample.take(24)}: ${systemActions(sample)}")
         }
     }
@@ -103,7 +138,11 @@ class MainActivity : Activity() {
     private fun describe(app: ResolveInfo): String {
         val info = app.activityInfo
         val system = info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
-        return "${app.loadLabel(packageManager)} (${info.packageName}${if (system) ", системное" else ""})"
+        return getString(
+            if (system) R.string.report_app_system else R.string.report_app,
+            app.loadLabel(packageManager),
+            info.packageName,
+        )
     }
 
     /** Null when nothing is chosen: then the system would show its own chooser, which is not among the handlers. */
@@ -123,8 +162,8 @@ class MainActivity : Activity() {
             .build()
         classifier.classifyText(request).actions
             .joinToString { "${it.title} [${it.actionIntent.creatorPackage}]" }
-            .ifEmpty { "ничего" }
-    }.getOrElse { "ошибка: $it" }
+            .ifEmpty { getString(R.string.report_nothing) }
+    }.getOrElse { getString(R.string.report_error, it) }
 
     private fun copyReport() {
         getSystemService(ClipboardManager::class.java)
@@ -143,7 +182,6 @@ class MainActivity : Activity() {
     }
 
     private companion object {
-        const val SAMPLE = "Als Gregor Samsa eines Morgens aus unruhigen Träumen erwachte, " +
-            "fand er sich in seinem Bett zu einem ungeheueren Ungeziefer verwandelt."
+        val LANGUAGE_TAGS = listOf("", "en", "ru")
     }
 }

@@ -13,6 +13,8 @@ Early probe. There is no dictionary data yet. This build only checks how the tex
 
 The last check is optional and uses an accessibility service, which you turn on yourself in system settings. It reads the selected word, skips input fields and passwords, and keeps the last 20 events in memory only. The app has no internet permission. For an APK installed by hand, Android may first ask you to allow restricted settings on the app info page.
 
+The interface is in English and Russian. It follows the system language, and you can pick another one in the app.
+
 Target devices: Android 16 and newer, mainly Samsung One UI 8 and 9.
 
 ## Install

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_summary">Карточка сразу после выделения слова</string>
+    <string name="service_description">MaxDic видит слово, которое ты выделил в любом приложении, и сразу показывает карточку. Поля ввода и пароли пропускаются. У приложения нет доступа в интернет, последние слова хранятся только в памяти и пропадают при остановке приложения.</string>
+
+    <string name="main_title">MaxDic: проверка меню</string>
+    <string name="main_hint">Включи карточку по выделению, потом выдели слово длинным тапом здесь, в браузере и в читалке.</string>
+    <string name="button_language">Язык: %1$s</string>
+    <string name="button_service">Включить карточку по выделению</string>
+    <string name="button_refresh">Обновить отчёт</string>
+    <string name="button_copy">Скопировать отчёт</string>
+    <string name="button_translator">Настройки переводчика по умолчанию</string>
+
+    <string name="language_title">Язык</string>
+    <string name="language_system">Как в системе</string>
+
+    <string name="report_languages">Языки: %1$s</string>
+    <string name="report_service_on">Карточка по выделению: включена</string>
+    <string name="report_service_off">Карточка по выделению: выключена</string>
+    <string name="report_menu">Пункты меню в порядке системы:</string>
+    <string name="report_translators">Кто умеет «Перевести»:</string>
+    <string name="report_default">По умолчанию: %1$s</string>
+    <string name="report_default_none">По умолчанию: не выбран</string>
+    <string name="report_suggestions">Что система предлагает первым:</string>
+    <string name="report_app">%1$s (%2$s)</string>
+    <string name="report_app_system">%1$s (%2$s, системное)</string>
+    <string name="report_nothing">ничего</string>
+    <string name="report_error">ошибка: %1$s</string>
+
+    <string name="log_selection">%1$s, выделение %2$s: %3$s</string>
+    <string name="log_long_press">%1$s, длинный тап %2$s: %3$s</string>
+    <string name="log_answer">%1$s (%2$s)</string>
+    <string name="log_no_word">слова нет</string>
+    <string name="how_event">событие</string>
+    <string name="how_event_parts">событие, частей: %1$d</string>
+    <string name="how_node">узел</string>
+    <string name="how_page">страница</string>
+    <string name="how_page_start">страница, начало</string>
+    <string name="how_scan">%1$s, обход экрана</string>
+
+    <string name="popup_empty">(пусто)</string>
+    <string name="popup_selected">Выделено: %1$s</string>
+    <string name="popup_entry_menu">Вход: пункт MaxDic в меню</string>
+    <string name="popup_entry_translate">Вход: системное «Перевести»</string>
+    <string name="popup_entry_share">Вход: «Поделиться»</string>
+    <string name="popup_entry_selection">Вход: сразу по выделению (%1$s)</string>
+    <string name="popup_app">Откуда: %1$s</string>
+    <string name="popup_app_unknown">Откуда: неизвестно</string>
+    <string name="popup_cold_start">холодный старт: %1$d мс</string>
+    <string name="popup_warm_start">тёплый старт: %1$d мс</string>
+    <string name="popup_since_selection">от выделения до карточки: %1$d мс</string>
+</resources>
