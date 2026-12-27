@@ -1,29 +1,44 @@
 # MaxDic
 
-Offline popup dictionary for reading on Android. Long-press a word in any app, tap MaxDic, and the translation opens over the page.
+Offline popup dictionary for reading on Android. Select a word in any app and the translation opens over the page.
 
-## Status
+## What works now
 
-Early probe. There is no dictionary data yet. This build only checks how the text selection menu behaves on a real phone:
+- Look up a word from the selection menu: long-press the word and tap MaxDic.
+- Look up a word from the system Translate button or from Share, if you choose MaxDic there.
+- Optional popup right after the selection, with no menu tap.
+- Search in the app by any form of a word.
+- Interface in English and Russian. It follows the system language, and you can pick another one in the app.
 
-- where the MaxDic item lands among other apps
-- whether the system Translate button can open MaxDic
-- how long the popup takes to appear
-- whether the popup can open right after the long press, with no menu tap
+MaxDic has no internet permission and does not store what you look up.
 
-The last check is optional and uses an accessibility service, which you turn on yourself in system settings. The service receives only the event that the text selection changed. That event carries the text of the block with the selected word. The service cannot read the rest of the screen or press anything, skips input fields and passwords, and stores nothing. The app has no internet permission. For an APK installed by hand, Android may first ask you to allow restricted settings on the app info page.
-
-The interface is in English and Russian. It follows the system language, and you can pick another one in the app.
-
-Some screens built with Jetpack Compose, such as the subject line in Proton Mail, do not send this event. The popup cannot open by itself there: use the MaxDic item in the selection menu.
+The app comes without dictionary data. You add dictionary files yourself.
 
 Target devices: Android 16 and newer, mainly Samsung One UI 8 and 9.
+
+## Popup on selection
+
+This part uses an accessibility service, which you turn on yourself in system settings. The service receives only the event that the text selection changed. That event carries the text of the block with the selected word. The service cannot read the rest of the screen or press anything, and it skips input fields and passwords. For an APK installed by hand, Android may first ask you to allow restricted settings on the app info page.
+
+Some screens built with Jetpack Compose, such as the subject line in Proton Mail, do not send this event. Use the MaxDic item in the selection menu there.
 
 ## Install
 
 Download the APK from Releases and open it on the phone. Builds before 0.5 used throwaway keys, so uninstall them once. Later builds update in place.
 
-## Build
+## Add a dictionary
+
+Copy a dictionary file, for example `maxdic-de-ru.db`, to the phone. In MaxDic tap "Add dictionary" and choose the file. A newer file for the same language pair replaces the old one.
+
+## Build a dictionary
+
+```
+python3 tools/build_db.py path/to/kindle-dict-de-ru out
+```
+
+Needs Python 3 and nothing else. The folder must hold a finished dictionary project: `build_full.py`, the lexicon and the translations. These projects are not part of this repository.
+
+## Build the app
 
 ```
 ./gradlew :app:assembleDebug
@@ -35,4 +50,4 @@ Needs JDK 17 and Android SDK 37.
 
 The code is under the [MIT license](LICENSE).
 
-Dictionary files will be released separately. They are derived from Wiktionary and stay under CC BY-SA 4.0.
+Dictionary files are separate. They are derived from Wiktionary and stay under CC BY-SA 4.0.

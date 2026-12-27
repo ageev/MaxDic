@@ -1,6 +1,7 @@
 package a.maxdic
 
 import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
 import android.app.LocaleManager
 import android.content.Context
 import android.content.Intent
@@ -8,15 +9,12 @@ import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 
 /**
  * Shows the popup as soon as a word is selected, without going through the selection menu.
@@ -52,15 +50,13 @@ class SelectionService : AccessibilityService() {
         val block = event.text.firstOrNull { !it.isNullOrEmpty() } ?: return
         val selected = block.slice(event.fromIndex, event.toIndex)
         if (selected != null) parts[block.toString()] = selected else parts.remove(block.toString())
-        val app = event.packageName?.toString() ?: "?"
-        val at = event.eventTime
 
         // Dragging a handle sends a stream of events: wait for a pause.
         pending?.let(main::removeCallbacks)
         val read = Runnable {
             val first = parts.values.firstOrNull { it.any(Char::isLetterOrDigit) }
             parts.clear()
-            if (first != null) show(first, app, at)
+            if (first != null) show(first)
         }
         pending = read
         main.postDelayed(read, SETTLE_MS)
@@ -86,36 +82,21 @@ class SelectionService : AccessibilityService() {
         return createConfigurationContext(Configuration().apply { setLocales(locales) })
     }
 
-    private fun show(text: String, app: String, eventTime: Long) {
+    // Outside touches are only watched here, and they are never clicks.
+    @SuppressLint("ClickableViewAccessibility")
+    private fun show(text: String) {
         hide()
+        // Without an answer nothing appears: the reader may have selected the text for something else.
+        val found = Dictionaries.find(this, text) ?: return
         val ui = localized()
-        val timing = ui.label("", 14f, R.color.muted)
-        val sheet = LinearLayout(ui).apply {
-            orientation = LinearLayout.VERTICAL
-            background = ui.sheetBackground()
-            elevation = dp(SHEET_ELEVATION_DP).toFloat()
-            padDp(20, 20)
-            val word = firstWord(text)
-            addView(ui.label(word, 28f, bold = true))
-            if (word != text) addView(ui.label(ui.getString(R.string.popup_selected, text), 16f))
-            addView(ui.label(ui.getString(R.string.popup_entry_selection), 16f))
-            addView(ui.label(ui.getString(R.string.popup_app, app), 16f))
-            addView(timing)
-            setOnApplyWindowInsetsListener { view, insets ->
-                val bars = insets.getInsets(WindowInsets.Type.systemBars())
-                view.setPadding(dp(20), dp(20), dp(20), dp(20) + bars.bottom)
-                insets
-            }
-        }
         // The strip above the sheet leaves room for its shadow, which a window would otherwise cut off.
         val root = FrameLayout(ui).apply {
             setPadding(0, dp(SHADOW_DP), 0, 0)
             clipToPadding = false
-            addView(sheet)
-            setOnTouchListener { view, touch ->
+            addView(ui.sheet { addArticles(found) })
+            setOnTouchListener { _, touch ->
                 if (touch.actionMasked == MotionEvent.ACTION_OUTSIDE) hide()
-                if (touch.actionMasked == MotionEvent.ACTION_UP) view.performClick()
-                true
+                false
             }
             setOnClickListener { hide() }
         }
@@ -135,10 +116,6 @@ class SelectionService : AccessibilityService() {
         }
         getSystemService(WindowManager::class.java).addView(root, params)
         popup = root
-        root.viewTreeObserver.registerFrameCommitCallback {
-            val ms = SystemClock.uptimeMillis() - eventTime
-            root.post { timing.text = ui.getString(R.string.popup_since_selection, ms) }
-        }
     }
 
     private fun hide() {

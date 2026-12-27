@@ -3,44 +3,48 @@
     <string name="app_name" translatable="false">MaxDic</string>
     <string name="service_summary">Popup right after you select a word</string>
     <string name="service_description">MaxDic receives one kind of event: the text selection changed. The event carries the text of the block with the selected word, and MaxDic shows a popup for that word. It cannot read the rest of the screen or press anything. Input fields and passwords are skipped. The text is not saved, and the app has no internet access.</string>
-
-    <string name="main_title">MaxDic: menu check</string>
-    <string name="main_hint">Turn on the selection popup, then long-press a word here, in the browser and in your reading app.</string>
-    <string name="button_language">Language: %1$s</string>
-    <string name="button_service">Turn on the selection popup</string>
-    <string name="button_refresh">Refresh the report</string>
-    <string name="button_copy">Copy the report</string>
-    <string name="button_translator">Default translator settings</string>
-
     <string name="language_title">Language</string>
     <string name="language_system">System default</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_russian" translatable="false">Русский</string>
 
-    <string name="report_languages">Languages: %1$s</string>
-    <string name="report_service_on">Selection popup: on</string>
-    <string name="report_service_off">Selection popup: off</string>
-    <string name="report_menu">Menu items in system order:</string>
-    <string name="report_translators">Apps that can translate:</string>
-    <string name="report_default">Default: %1$s</string>
-    <string name="report_default_none">Default: not chosen</string>
-    <string name="report_suggestions">What the system suggests first:</string>
-    <string name="report_app">%1$s (%2$s)</string>
-    <string name="report_app_system">%1$s (%2$s, system)</string>
-    <string name="report_nothing">nothing</string>
-    <string name="report_error">error: %1$s</string>
+    <string name="search_hint">Any form of a word</string>
+    <string name="not_found">Not in the dictionary</string>
+    <string name="no_dictionaries">No dictionary is installed yet. Add a dictionary file (.db).</string>
+    <string name="dictionaries_title">Dictionaries</string>
+    <string name="button_add">Add dictionary</string>
+    <string name="button_remove">Remove</string>
+    <string name="remove_title">Remove %1$s?</string>
+    <string name="remove_message">You can add the file again later.</string>
+    <string name="install_started">Adding the dictionary…</string>
+    <string name="install_done">Dictionary added</string>
+    <string name="install_failed">The dictionary was not added. The file is damaged or is not a MaxDic dictionary, or there is not enough space.</string>
+    <string name="data_license">%1$s License: %2$s.</string>
+    <string name="service_title">Popup on selection</string>
+    <string name="service_on">On</string>
+    <string name="service_off">Off</string>
+    <string name="service_hint">MaxDic receives only the text block in which you select a word. It cannot read the rest of the screen or press anything.</string>
+    <string name="button_service">Open accessibility settings</string>
+    <string name="pair" translatable="false">%1$s → %2$s</string>
+    <string name="plural">pl. %1$s</string>
+    <string name="pos_noun">noun</string>
+    <string name="pos_verb">verb</string>
+    <string name="pos_adj">adjective</string>
+    <string name="pos_adv">adverb</string>
+    <string name="pos_num">numeral</string>
+    <string name="pos_intj">interjection</string>
+    <string name="pos_pron">pronoun</string>
+    <string name="pos_prep">preposition</string>
+    <string name="pos_conj">conjunction</string>
+    <string name="pos_particle">particle</string>
+    <string name="pos_det">article</string>
+    <string name="pos_postp">postposition</string>
+    <string name="pos_abbrev">abbreviation</string>
+    <string name="pos_phrase">phrase</string>
+    <string name="pos_name">name</string>
 
-    <string name="popup_empty">(empty)</string>
-    <string name="popup_selected">Selected: %1$s</string>
-    <string name="popup_entry_menu">Opened from: MaxDic in the menu</string>
-    <string name="popup_entry_translate">Opened from: system Translate</string>
-    <string name="popup_entry_share">Opened from: Share</string>
-    <string name="popup_entry_selection">Opened from: the selection itself</string>
-    <string name="popup_app">App: %1$s</string>
-    <string name="popup_app_unknown">App: unknown</string>
-    <string name="popup_cold_start">cold start: %1$d ms</string>
-    <string name="popup_warm_start">warm start: %1$d ms</string>
-    <string name="popup_since_selection">selection to popup: %1$d ms</string>
-
-    <string name="sample" translatable="false">Als Gregor Samsa eines Morgens aus unruhigen Träumen erwachte, fand er sich in seinem Bett zu einem ungeheueren Ungeziefer verwandelt.</string>
+    <plurals name="entries">
+        <item quantity="one">%1$,d entry</item>
+        <item quantity="other">%1$,d entries</item>
+    </plurals>
 </resources>

@@ -1,0 +1,88 @@
+package a.maxdic
+
+import android.content.Context
+import android.net.Uri
+import java.io.File
+import java.io.IOException
+import java.text.Normalizer
+
+/** What the dictionaries say about [word]. Never empty. */
+internal class Found(val word: String, val hits: List<Hit>)
+
+internal class Hit(val dictionary: Dictionary, val entries: List<Entry>)
+
+/** Installed dictionaries. Each file is opened once per process. */
+internal object Dictionaries {
+
+    private var open: MutableMap<String, Dictionary>? = null
+
+    @Synchronized
+    fun all(context: Context): List<Dictionary> = opened(context).values.toList()
+
+    /** The whole selection if it is an entry of its own, otherwise its first word. */
+    @Synchronized
+    fun find(context: Context, selection: String): Found? {
+        val whole = Normalizer.normalize(selection, Normalizer.Form.NFC).trim { !it.isLetterOrDigit() }
+        val words = listOf(whole.takeIf { it.length <= MAX_PHRASE }, firstWord(whole))
+        return words.filterNotNull().filter { it.isNotEmpty() }.distinct().firstNotNullOfOrNull { word ->
+            opened(context).values
+                .map { Hit(it, it.lookup(word)) }
+                .filter { it.entries.isNotEmpty() }
+                .ifEmpty { null }
+                ?.let { Found(word, it) }
+        }
+    }
+
+    /** Entries for the typed form first, then headwords that start with it. */
+    @Synchronized
+    fun search(context: Context, text: String): List<Hit> = opened(context).values
+        .map { Hit(it, (it.lookup(text) + it.suggest(text, MAX_SUGGESTIONS)).distinctBy(Entry::lemma)) }
+        .filter { it.entries.isNotEmpty() }
+
+    /** Copies and checks the file, so call it off the main thread. False if it is not a dictionary. */
+    fun install(context: Context, uri: Uri): Boolean {
+        val draft = File.createTempFile("import", ".tmp", context.cacheDir)
+        try {
+            val input = context.contentResolver.openInputStream(uri) ?: return false
+            input.use { from -> draft.outputStream().use { from.copyTo(it) } }
+            val name = Dictionary(draft).use { fileName(it) }
+            synchronized(this) {
+                val dictionaries = opened(context)
+                dictionaries.remove(name)?.close()
+                val file = File(folder(context), name)
+                val moved = draft.renameTo(file)
+                // Also brings back the old version if the move failed.
+                if (file.exists()) dictionaries[name] = Dictionary(file)
+                return moved
+            }
+        } catch (_: IOException) {
+            return false
+        } catch (_: RuntimeException) {
+            // Not a database, a different one, or the file provider refused.
+            return false
+        } finally {
+            draft.delete()
+        }
+    }
+
+    @Synchronized
+    fun remove(context: Context, dictionary: Dictionary) {
+        val name = fileName(dictionary)
+        opened(context).remove(name)?.close()
+        File(folder(context), name).delete()
+    }
+
+    private fun opened(context: Context): MutableMap<String, Dictionary> = open ?: run {
+        val files = folder(context).listFiles { file -> file.extension == "db" }.orEmpty()
+        val found = sortedMapOf<String, Dictionary>()
+        for (file in files) runCatching { Dictionary(file) }.onSuccess { found[file.name] = it }
+        found.also { open = it }
+    }
+
+    private fun folder(context: Context) = File(context.filesDir, "dictionaries").apply { mkdirs() }
+
+    private fun fileName(dictionary: Dictionary) = "${dictionary.source}-${dictionary.target}.db"
+
+    private const val MAX_PHRASE = 60
+    private const val MAX_SUGGESTIONS = 30
+}

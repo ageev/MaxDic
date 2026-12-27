@@ -6,4 +6,7 @@
     <color name="chip">#EEF0F4</color>
     <color name="marker">#FFE24A</color>
     <color name="line">#B4BAC6</color>
+    <color name="der">#1D55C4</color>
+    <color name="die">#B81F4A</color>
+    <color name="das">#0A6B52</color>
 </resources>
