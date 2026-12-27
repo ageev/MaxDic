@@ -15,6 +15,8 @@ The last check is optional and uses an accessibility service, which you turn on 
 
 The interface is in English and Russian. It follows the system language, and you can pick another one in the app.
 
+Some screens built with Jetpack Compose, such as the subject line in Proton Mail, do not report the selected text to accessibility services. The popup cannot open by itself there: use the MaxDic item in the selection menu.
+
 Target devices: Android 16 and newer, mainly Samsung One UI 8 and 9.
 
 ## Install

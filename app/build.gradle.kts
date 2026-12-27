@@ -14,8 +14,8 @@ android {
         applicationId = "a.maxdic"
         minSdk = 36
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.5-probe"
+        versionCode = 6
+        versionName = "0.6-probe"
     }
 
     signingConfigs {

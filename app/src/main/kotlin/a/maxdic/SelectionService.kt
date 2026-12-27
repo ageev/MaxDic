@@ -53,6 +53,7 @@ class SelectionService : AccessibilityService() {
     // Reading another app's nodes blocks on that app, so it stays off the main thread.
     private val reader = Executors.newSingleThreadExecutor()
     private var generation = 0
+    private var shown = 0
     private var popup: View? = null
 
     // A selection across several nodes arrives as one event per node. Main thread only, emptied after every pause.
@@ -65,7 +66,7 @@ class SelectionService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         SelectionLog.running = false
-        generation++
+        shown = ++generation
         main.removeCallbacksAndMessages(null)
         parts.clear()
         hide()
@@ -104,7 +105,7 @@ class SelectionService : AccessibilityService() {
                 if (source?.isEditable == true || source?.isPassword == true) return@execute
                 // An event may carry only the part that was just added, so the longest answer wins.
                 val answers = firstPart(burst)?.let(::listOf)
-                    ?: listOfNotNull(selected?.let { Found(it) { ui -> ui.getString(R.string.how_event) } }, source?.let(::fromNode))
+                    ?: listOfNotNull((selected ?: onlyPart(burst))?.let { Found(it) { ui -> ui.getString(R.string.how_event) } }, source?.let(::fromNode))
                         .ifEmpty { listOfNotNull(fromScreen()) }
                 val found = answers.maxByOrNull { it.text.length }
                 SelectionLog.add { ui ->
@@ -112,7 +113,13 @@ class SelectionService : AccessibilityService() {
                         .ifEmpty { ui.getString(R.string.log_no_word) }
                     ui.getString(if (longPress) R.string.log_long_press else R.string.log_selection, app, range, seen)
                 }
-                if (found != null) main.post { if (current == generation) show(found, app, at) }
+                // Only a newer word may replace this one: a later event without any text must not cancel it.
+                if (found != null) main.post {
+                    if (current > shown) {
+                        shown = current
+                        show(found, app, at)
+                    }
+                }
             }
         }, SETTLE_MS)
     }
@@ -126,6 +133,10 @@ class SelectionService : AccessibilityService() {
         val first = usable.minWith(compareBy({ it.first.bounds().top }, { it.first.bounds().left }))
         return Found(first.second, { it.getString(R.string.how_event_parts, usable.size) })
     }
+
+    /** The selected word when the last event of the burst came from another node and carried no text. */
+    private fun onlyPart(burst: List<Pair<AccessibilityNodeInfo, String>>): String? =
+        burst.singleOrNull()?.takeIf { (node, _) -> !node.isEditable && !node.isPassword }?.second
 
     private fun AccessibilityNodeInfo.bounds() = Rect().also { getBoundsInScreen(it) }
 
