@@ -33,7 +33,7 @@ class MainActivity : Activity() {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(label("MaxDic: проверка меню", 26f, bold = true))
-            addView(label("Выдели слово длинным тапом и посмотри, где стоит MaxDic и куда ведёт «Перевести».", 16f, R.color.muted))
+            addView(label("Включи карточку по выделению, потом выдели слово длинным тапом здесь, в браузере и в читалке.", 16f, R.color.muted))
             addView(
                 label(SAMPLE, 21f).apply {
                     setTextIsSelectable(true)
@@ -42,6 +42,10 @@ class MainActivity : Activity() {
                     padDp(16, 16)
                 },
             )
+            addView(button("Включить карточку по выделению") {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            })
+            addView(button("Обновить отчёт") { refresh() })
             addView(button("Скопировать отчёт") { copyReport() })
             addView(button("Настройки переводчика по умолчанию") { openTranslatorSettings() })
             addView(report)
@@ -59,6 +63,10 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        refresh()
+    }
+
+    private fun refresh() {
         // Text classification must not run on the main thread.
         thread {
             val text = buildReport()
@@ -69,6 +77,9 @@ class MainActivity : Activity() {
     private fun buildReport(): String = buildString {
         appendLine("${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (${Build.DISPLAY})")
         appendLine("Языки: ${resources.configuration.locales.toLanguageTags()}")
+        appendLine()
+        appendLine("Карточка по выделению: ${if (SelectionLog.running) "включена" else "выключена"}")
+        SelectionLog.lines().forEach { appendLine("- $it") }
         appendLine()
         appendLine("Пункты меню в порядке системы:")
         handlers(Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain")).forEachIndexed { i, app ->

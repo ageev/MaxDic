@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MaxDic</string>
+    <string name="service_summary">Карточка сразу после выделения слова</string>
+    <string name="service_description">MaxDic видит слово, которое ты выделил в любом приложении, и сразу показывает карточку. Поля ввода и пароли пропускаются. У приложения нет доступа в интернет, последние слова хранятся только в памяти и пропадают при остановке приложения.</string>
 </resources>

@@ -2,6 +2,7 @@ package a.maxdic
 
 import android.content.Context
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.widget.TextView
 
@@ -23,4 +24,10 @@ internal fun View.padDp(horizontal: Int, vertical: Int) {
     val h = context.dp(horizontal)
     val v = context.dp(vertical)
     setPadding(h, v, h, v)
+}
+
+internal fun Context.sheetBackground() = GradientDrawable().apply {
+    val r = dp(28).toFloat()
+    cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+    setColor(getColor(R.color.bg))
 }

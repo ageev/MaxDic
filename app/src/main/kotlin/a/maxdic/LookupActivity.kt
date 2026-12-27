@@ -2,7 +2,6 @@ package a.maxdic
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Process
 import android.os.SystemClock
@@ -62,11 +61,7 @@ class LookupActivity : Activity() {
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             isClickable = true
-            background = GradientDrawable().apply {
-                val r = dp(28).toFloat()
-                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-                setColor(getColor(R.color.bg))
-            }
+            background = sheetBackground()
             addView(label(text?.trim()?.take(MAX_SHOWN) ?: "(пусто)", 28f, bold = true))
             addView(label("Вход: $entry", 16f))
             addView(label("Откуда: ${referrer?.host ?: "неизвестно"}", 16f))
