@@ -19,7 +19,7 @@ Target devices: Android 16 and newer, mainly Samsung One UI 8 and 9.
 
 ## Install
 
-Download the APK from Releases and open it on the phone. Probe builds are signed with a throwaway key, so uninstall the old build before installing a new one.
+Download the APK from Releases and open it on the phone. Builds before 0.5 used throwaway keys, so uninstall them once. Later builds update in place.
 
 ## Build
 
