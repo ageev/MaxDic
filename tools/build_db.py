@@ -11,9 +11,10 @@ Nothing inside PAIR_DIR is changed.
 
 entry.freq is the Zipf frequency of the lemma from wordfreq times 100, 0 if unknown.
 
-The reverse table finds entries by their Russian translations. Its keys are stems, so the app has to prepare
-what is typed with the same steps, see stems(): lower case, yo as ye, words are runs of letters and digits with
-inner hyphens, each word goes through the Snowball Russian stemmer, and the stems are joined by one space.
+The reverse table finds entries by their translations. The app has to prepare what is typed with the same steps,
+see reverse_key(): lower case, words are runs of letters and digits with inner hyphens, joined by one space.
+Russian also has yo as ye, and each word goes through the Snowball Russian stemmer. Turkish and Polish words are
+not stemmed. Turkish lower case turns I into dotless i and dotted I into i.
 A key is a whole translation of up to 4 words or one content word of a longer translation.
 A lower rank is a better answer, see rank().
 """
@@ -63,10 +64,18 @@ MAX_PHRASE = 4  # words in a key
 MAX_ANSWERS = 80  # entries per key
 WORD = re.compile(r"[^\W_]+(?:-[^\W_]+)*")
 BRACKETS = re.compile(r"\([^()]*\)")
-FUNCTION_WORDS = set(
-    "а без бы в во вы для до его ее если же за и из или им их к как ко кто ли либо мы на над не нет ни но о об он она "
-    "они оно от перед по под при про с свой себе себя со так то тот ты у что чтобы это этот я".split()
-)
+FUNCTION_WORDS = {
+    "ru": "а без бы в во вы для до его ее если же за и из или им их к как ко кто ли либо мы на над не нет ни но о об он она "
+    "они оно от перед по под при про с свой себе себя со так то тот ты у что чтобы это этот я",
+    "pl": "a aby albo ale bez by być co coś czy dla do go i ich jak jako jego jej jest już ktoś ku lub ma na nad nie o "
+    "od oraz po pod przed przez przy się są ta tak te ten to tym u w we z za ze że żeby",
+    "tr": "ama bir biri birini bu çok da daha de değil diye en gibi her için ile ise kadar ki mi mı mu mü o olan olarak "
+    "olma şey şu üzere ve veya ya",
+}
+FUNCTION_WORDS = {language: set(words.split()) for language, words in FUNCTION_WORDS.items()}
+LETTERS = {"ru": "[а-я]"}
+ANY_LETTER = r"[^\W\d_]"
+GERMAN_ARTICLES = {"м.": "der", "ж.": "die", "ср.": "das", "м./ж.": "der/die"}
 
 # Letters that were damaged in the stored translations.
 REPAIRS = {
@@ -104,13 +113,26 @@ def stem(word, stemmer=snowballstemmer.stemmer("russian")):
     return stemmer.stemWord(word)
 
 
-def words(text):
+def words(text, target="ru"):
     """The app splits what is typed in the same way. Keep both in sync."""
-    return WORD.findall(unicodedata.normalize("NFC", text).lower().replace("ё", "е"))
+    text = unicodedata.normalize("NFC", text)
+    if target == "tr":
+        text = text.replace("İ", "i").replace("I", "ı")
+    text = text.lower()
+    return WORD.findall(text.replace("ё", "е") if target == "ru" else text)
 
 
-def stems(text):
-    return " ".join(map(stem, words(text)))
+def join(tokens, target):
+    return " ".join(map(stem, tokens) if target == "ru" else tokens)
+
+
+def reverse_key(text, target):
+    return join(words(text, target), target)
+
+
+def variants(part, target):
+    """Polish verbs come as aspect pairs: "pisać / napisać". Each of them is a translation of its own."""
+    return part.split(" / ") if target == "pl" else [part]
 
 
 def frequency(lemma, language):
@@ -150,25 +172,30 @@ QUALIFIED = 25  # "идти (о дожде)" is not simply "идти"
 INSIDE = 1000  # one word of a longer translation
 
 
-def reverse_keys(senses, freq):
+def reverse_keys(senses, freq, target):
     """{key: best rank} for one entry."""
+    letter = LETTERS.get(target, ANY_LETTER)
     found = {}
     for number, sense in enumerate(senses):
         labelled = sense.startswith("(")
         for position, part in enumerate(split_translations(sense)):
-            bare = BRACKETS.sub(" ", part)
-            tokens = words(bare)
-            if not re.search("[а-я]", " ".join(tokens)):
-                continue
             qualified = bool(re.search(r"\w.*\(", BRACKETS.sub("(", part)))
-            keys_here = []
-            if len(tokens) <= MAX_PHRASE:
-                keys_here.append((" ".join(map(stem, tokens)), False))
-            if len(tokens) > 1:
-                keys_here += [(stem(t), True) for t in tokens if t not in FUNCTION_WORDS and re.search("[а-я]{2}", t)]
-            for key, inside in keys_here:
-                value = rank(freq, number, position, labelled, qualified, inside)
-                found[key] = min(value, found.get(key, value))
+            for variant in variants(BRACKETS.sub(" ", part), target):
+                tokens = words(variant, target)
+                if not re.search(letter, " ".join(tokens)):
+                    continue
+                keys_here = []
+                if len(tokens) <= MAX_PHRASE:
+                    keys_here.append((join(tokens, target), False))
+                if len(tokens) > 1:
+                    keys_here += [
+                        (join([token], target), True)
+                        for token in tokens
+                        if token not in FUNCTION_WORDS[target] and re.search(letter + "{2}", token)
+                    ]
+                for key, inside in keys_here:
+                    value = rank(freq, number, position, labelled, qualified, inside)
+                    found[key] = min(value, found.get(key, value))
     return found
 
 
@@ -208,18 +235,22 @@ def load_translations(folder):
     return found
 
 
-def load_articles(builder, lexicon, translations):
+def load_articles(builder, lexicon, translations, meta):
     """(lexicon entry, translation) pairs in article order."""
     groups = {}
     with open(lexicon, encoding="utf-8") as f:
         for line in f:
             entry = json.loads(line)
+            if meta["source"] == "de" and meta["target"] != "ru":  # a few words came with Russian marks
+                entry["gender"] = GERMAN_ARTICLES.get(entry.get("gender"), entry.get("gender"))
             translation = translations.get((entry["lemma"], entry["pos"]))
             if translation and translation.get("ru"):
                 groups.setdefault(entry["lemma"], []).append((entry, translation))
     order = {pos: i for i, pos in enumerate(builder.POS_ORDER)}
     for lemma in sorted(groups, key=lambda w: (w.lower(), w)):
-        yield from sorted(groups[lemma], key=lambda pair: order.get(pair[0]["pos"], 99))
+        # English keeps the order of Wiktionary, as in the e-reader edition: go is a verb first, cat is a noun first.
+        in_order = meta["source"] == "en"
+        yield from groups[lemma] if in_order else sorted(groups[lemma], key=lambda pair: order.get(pair[0]["pos"], 99))
 
 
 def senses_and_note(builder, entry, translation):
@@ -227,7 +258,10 @@ def senses_and_note(builder, entry, translation):
     if builder.clean_ru.__code__.co_argcount > 2:
         args.append(entry["pos"])
     senses = [repair(" ".join(builder.dash(sense).split())) for sense in builder.clean_ru(*args)]
-    note = builder.dash(builder.fix_words(builder.fix_note(entry, translation.get("note", "").strip())))
+    note = translation.get("note", "").strip()
+    if "fix_note" in builder.block.__code__.co_names:  # the English editions do not use it
+        note = builder.fix_note(entry, note)
+    note = builder.dash(builder.fix_words(note))
     return [sense for sense in senses if sense], note
 
 
@@ -264,12 +298,13 @@ def write_database(path, articles, builder, meta):
                 continue
             number = len(kept) + 1
             freq = frequency(entry["lemma"], source)
-            optional = [entry.get(name) or None for name in ("gender", "plural", "verb_forms", "ipa")]
+            grammar = entry.get("verb_forms") or entry.get("comparative")
+            optional = [entry.get("gender") or None, entry.get("plural") or None, grammar or None, entry.get("ipa") or None]
             db.execute(
                 "INSERT INTO entry VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (number, entry["lemma"], entry["pos"], *optional, note or None, "\n".join(senses), freq),
             )
-            for key, value in reverse_keys(senses, freq).items():
+            for key, value in reverse_keys(senses, freq, meta["target"]).items():
                 answers.setdefault(key, []).append((value, number))
             for word in [entry["lemma"], *entry["forms"]]:
                 forms.update((key, number) for key in keys(word, source) if key)
@@ -339,6 +374,8 @@ def main():
     if not match:
         sys.exit("the folder name must end with -<source>-<target>")
     source, target = match.groups()
+    if target not in FUNCTION_WORDS:
+        sys.exit(f"no rules for the target language {target}")
 
     builder = load_builder(pair_dir)
     lexicon = first_existing(pair_dir, ["final/lexicon.jsonl", "data/lexicon_final.jsonl", "data/lexicon.jsonl"])
@@ -356,7 +393,7 @@ def main():
     draft = path + ".tmp"
     if os.path.exists(draft):
         os.remove(draft)
-    articles = load_articles(builder, lexicon, load_translations(translations))
+    articles = load_articles(builder, lexicon, load_translations(translations), meta)
     kept = write_database(draft, articles, builder, meta)
     if not check(draft, kept, builder, args.check):
         sys.exit("the database differs from the e-reader edition, not saved")

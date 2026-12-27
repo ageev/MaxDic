@@ -66,7 +66,7 @@ venv/bin/pip install wordfreq snowballstemmer
 venv/bin/python tools/build_db.py path/to/kindle-dict-de-ru out
 ```
 
-The folder must hold a finished dictionary project: `build_full.py`, the lexicon and the translations. These projects are not part of this repository.
+Target languages: Russian, Polish and Turkish. The folder must hold a finished dictionary project: `build_full.py`, the lexicon and the translations. These projects are not part of this repository.
 
 ## License
 
