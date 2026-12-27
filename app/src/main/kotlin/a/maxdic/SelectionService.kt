@@ -3,6 +3,7 @@ package a.maxdic
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -48,6 +49,10 @@ class SelectionService : AccessibilityService() {
     private var generation = 0
     private var popup: View? = null
 
+    // A selection across several nodes arrives as one event per node. Main thread only, emptied after every pause.
+    private val parts = LinkedHashMap<AccessibilityNodeInfo, String>()
+    private var partsWindow = -1
+
     override fun onServiceConnected() {
         SelectionLog.running = true
     }
@@ -56,6 +61,7 @@ class SelectionService : AccessibilityService() {
         SelectionLog.running = false
         generation++
         main.removeCallbacksAndMessages(null)
+        parts.clear()
         hide()
         return false
     }
@@ -76,15 +82,24 @@ class SelectionService : AccessibilityService() {
         val range = "${event.fromIndex}..${event.toIndex}"
         val at = event.eventTime
 
-        // Dragging a handle sends a stream of events: only the last one matters.
+        if (event.windowId != partsWindow) parts.clear()
+        partsWindow = event.windowId
+        if (source != null && event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED) {
+            if (selected != null) parts[source] = selected else parts.remove(source)
+        }
+
+        // Dragging a handle sends a stream of events: only the last one of each node matters.
         val current = ++generation
         main.removeCallbacksAndMessages(null)
         main.postDelayed({
+            val burst = parts.toList()
+            parts.clear()
             reader.execute {
                 if (source?.isEditable == true || source?.isPassword == true) return@execute
                 // An event may carry only the part that was just added, so the longest answer wins.
-                val answers = listOfNotNull(selected?.let { Found(it, "событие") }, source?.let(::fromNode))
-                    .ifEmpty { listOfNotNull(fromScreen()) }
+                val answers = firstPart(burst)?.let(::listOf)
+                    ?: listOfNotNull(selected?.let { Found(it, "событие") }, source?.let(::fromNode))
+                        .ifEmpty { listOfNotNull(fromScreen()) }
                 val found = answers.maxByOrNull { it.text.length }
                 val seen = answers.joinToString { "${it.text.take(40)} (${it.how})" }.ifEmpty { "слова нет" }
                 SelectionLog.add("$app, $kind $range: $seen")
@@ -92,6 +107,18 @@ class SelectionService : AccessibilityService() {
             }
         }, SETTLE_MS)
     }
+
+    /** The part that comes first in reading order. Null unless the selection spans several nodes. */
+    private fun firstPart(burst: List<Pair<AccessibilityNodeInfo, String>>): Found? {
+        val usable = burst.filter { (node, text) ->
+            !node.isEditable && !node.isPassword && text.any(Char::isLetterOrDigit)
+        }
+        if (usable.size < 2) return null
+        val first = usable.minWith(compareBy({ it.first.bounds().top }, { it.first.bounds().left }))
+        return Found(first.second, "событие, частей: ${usable.size}")
+    }
+
+    private fun AccessibilityNodeInfo.bounds() = Rect().also { getBoundsInScreen(it) }
 
     private fun AccessibilityEvent.selectedText(): String? {
         if (eventType != AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED) return null
@@ -126,8 +153,8 @@ class SelectionService : AccessibilityService() {
     private fun CharSequence.slice(a: Int, b: Int): String? {
         val from = minOf(a, b)
         val to = maxOf(a, b)
-        if (from < 0 || to > length || to - from > MAX_SELECTION) return null
-        return substring(from, to).trim().ifEmpty { null }
+        if (from < 0 || to > length) return null
+        return substring(from, minOf(to, from + MAX_SELECTION)).trim().ifEmpty { null }
     }
 
     private fun show(found: Found, app: String, eventTime: Long) {
