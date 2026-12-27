@@ -1,10 +1,13 @@
 package a.maxdic
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -26,6 +29,18 @@ internal fun Context.button(title: String, action: () -> Unit): Button = Button(
     text = title
     isAllCaps = false
     setOnClickListener { action() }
+}
+
+internal fun Context.iconButton(icon: Int, description: Int, action: () -> Unit) = ImageButton(this).apply {
+    setImageResource(icon)
+    contentDescription = context.getString(description)
+    background = RippleDrawable(ColorStateList.valueOf(context.getColor(R.color.line)), null, null)
+    setOnClickListener { action() }
+}
+
+internal fun Context.roundedBackground(color: Int, radius: Int) = GradientDrawable().apply {
+    cornerRadius = dp(radius).toFloat()
+    setColor(getColor(color))
 }
 
 internal fun View.padDp(horizontal: Int, vertical: Int) {

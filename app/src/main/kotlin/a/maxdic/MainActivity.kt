@@ -3,9 +3,6 @@ package a.maxdic
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
@@ -17,7 +14,6 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
-import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ScrollView
@@ -111,12 +107,7 @@ class MainActivity : Activity() {
     private fun titleBar() = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         addView(languages, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val menu = ImageButton(context).apply {
-            setImageResource(R.drawable.settings)
-            contentDescription = getString(R.string.settings_title)
-            background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.line)), null, null)
-            setOnClickListener { openSettings() }
-        }
+        val menu = iconButton(R.drawable.settings, R.string.settings_title) { openSettings() }
         addView(menu, LinearLayout.LayoutParams(dp(48), dp(48)))
     }
 
@@ -310,10 +301,7 @@ class MainActivity : Activity() {
     private fun mark(row: View) {
         current?.background = null
         current = row
-        row.background = GradientDrawable().apply {
-            cornerRadius = dp(12).toFloat()
-            setColor(getColor(R.color.chip))
-        }
+        row.background = roundedBackground(R.color.chip, 12)
     }
 
     private fun showMissing() {

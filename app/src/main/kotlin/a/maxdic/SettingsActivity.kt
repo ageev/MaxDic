@@ -3,20 +3,28 @@ package a.maxdic
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.LocaleManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.LocaleList
 import android.provider.Settings
 import android.text.format.Formatter
+import android.view.Gravity
+import android.view.View
 import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import kotlin.concurrent.thread
 
-/** Dictionaries, the popup on selection and the language. */
+/** Dictionaries, the popup on selection and the language, in groups of rows. */
 class SettingsActivity : Activity() {
 
     private lateinit var content: LinearLayout
@@ -29,15 +37,27 @@ class SettingsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val header = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(iconButton(R.drawable.back, R.string.button_back) { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(label(getString(R.string.settings_title), 24f, bold = true).apply { padDp(4, 0) })
+        }
         val scroll = ScrollView(this).apply {
+            clipToPadding = false
             addView(content)
+        }
+        val screen = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(header)
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             setOnApplyWindowInsetsListener { _, insets ->
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-                content.setPadding(dp(20) + bars.left, dp(20) + bars.top, dp(20) + bars.right, dp(20) + bars.bottom)
+                header.setPadding(dp(8) + bars.left, dp(12) + bars.top, dp(16) + bars.right, dp(4))
+                scroll.setPadding(dp(16) + bars.left, 0, dp(16) + bars.right, dp(24) + bars.bottom)
                 insets
             }
         }
-        setContentView(scroll)
+        setContentView(screen)
     }
 
     override fun onResume() {
@@ -48,69 +68,134 @@ class SettingsActivity : Activity() {
     private fun refresh() {
         content.removeAllViews()
         progress = null
-        content.addView(label(getString(R.string.settings_title), 26f, bold = true))
         showDictionaries()
 
-        section(R.string.service_title)
-        val state = if (SelectionService.running) R.string.service_on else R.string.service_off
-        content.addView(label(getString(state), 16f).topDp(6))
-        content.addView(label(getString(R.string.service_hint), 14f, R.color.muted).topDp(4))
-        content.addView(
-            button(getString(R.string.button_service)) {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }.topDp(8),
-        )
+        group(R.string.group_reading, R.string.service_hint) {
+            // Only the system can turn the service on or off, so the switch just shows its state.
+            val switch = Switch(context).apply {
+                isChecked = SelectionService.running
+                isClickable = false
+                isFocusable = false
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            val state = getString(if (SelectionService.running) R.string.service_on else R.string.service_off)
+            row(getString(R.string.service_title), state, switch) { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        }
 
-        section(R.string.language_title)
-        content.addView(button(languageNames()[chosenLanguage()]) { chooseLanguage() }.topDp(8))
+        group(R.string.group_app) {
+            row(getString(R.string.language_title), languageNames()[chosenLanguage()]) { chooseLanguage() }
+            val version = packageManager.getPackageInfo(packageName, 0).versionName
+            row(getString(R.string.version, version), getString(R.string.source_code)) { openSourceCode() }
+        }
     }
 
-    private fun section(title: Int) = content.addView(label(getString(title), 19f, bold = true).topDp(28))
+    private fun openSourceCode() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_CODE)))
+        } catch (_: ActivityNotFoundException) {
+            // No browser: there is nothing to show.
+        }
+    }
 
     private fun showDictionaries() {
-        section(R.string.dictionaries_title)
         val installed = Dictionaries.all(this)
-        for (dictionary in installed) showInstalled(dictionary)
-
-        val newer = offers.filter { offer ->
-            installed.none { it.source == offer.source && it.target == offer.target && it.built >= offer.built }
-        }
-        for (offer in newer) showOffer(offer, update = installed.any { it.source == offer.source && it.target == offer.target })
-
-        when {
-            loading == "" -> content.addView(label(getString(R.string.catalog_loading), 16f, R.color.muted).topDp(12))
-            offers.isEmpty() -> {
-                content.addView(button(getString(R.string.button_catalog)) { loadCatalog() }.topDp(12))
-                content.addView(label(getString(R.string.catalog_hint), 14f, R.color.muted).topDp(4))
+        val updates = installed.associateWith { old -> offers.find { old.samePair(it) && it.built > old.built } }
+        group(R.string.dictionaries_title) {
+            for ((dictionary, update) in updates) {
+                val name = pairName(dictionary.source, dictionary.target)
+                row(name, entryCount(dictionary.entries), update?.let { pill(it, R.string.button_update) }) { showDetails(dictionary) }
             }
-            newer.isEmpty() -> content.addView(label(getString(R.string.catalog_empty), 14f, R.color.muted).topDp(12))
+            if (installed.isEmpty()) row(getString(R.string.none_installed))
         }
-        content.addView(button(getString(R.string.button_add)) { chooseFile() }.topDp(8))
+
+        val fresh = offers.filter { offer -> installed.none { it.samePair(offer) } }
+        group(R.string.catalog_title, R.string.catalog_hint) {
+            for (offer in fresh) {
+                val size = Formatter.formatShortFileSize(context, offer.size)
+                val line = getString(R.string.offer_line, entryCount(offer.entries), size)
+                row(pairName(offer.source, offer.target), line, pill(offer, R.string.button_download))
+            }
+            when {
+                loading == "" -> row(getString(R.string.catalog_loading))
+                offers.isEmpty() -> row(getString(R.string.button_catalog), getString(R.string.catalog_source)) { loadCatalog() }
+                fresh.isEmpty() -> row(getString(if (updates.values.any { it != null }) R.string.catalog_updates else R.string.catalog_empty))
+            }
+            row(getString(R.string.button_add), getString(R.string.file_kind)) { chooseFile() }
+        }
     }
 
-    private fun showInstalled(dictionary: Dictionary) {
-        val count = resources.getQuantityString(R.plurals.entries, dictionary.entries, dictionary.entries)
-        content.addView(label(pairName(dictionary.source, dictionary.target), 17f).topDp(12))
-        content.addView(label(count, 14f, R.color.muted))
-        content.addView(
-            label(getString(R.string.data_license, dictionary.attribution, dictionary.license), 12f, R.color.muted).topDp(4),
-        )
-        content.addView(button(getString(R.string.button_remove)) { confirmRemoval(dictionary) }.topDp(4))
+    private fun Dictionary.samePair(offer: Offer) = source == offer.source && target == offer.target
+
+    private fun entryCount(entries: Int) = resources.getQuantityString(R.plurals.entries, entries, entries)
+
+    /** The button at the end of a row. While the file loads, it shows how much is done. */
+    private fun pill(offer: Offer, title: Int): View {
+        val busy = loading == offer.file
+        val text = if (busy) getString(R.string.download_progress, 0) else getString(title)
+        return label(text, 15f, R.color.der, bold = true).apply {
+            gravity = Gravity.CENTER
+            minHeight = dp(40)
+            padDp(16, 0)
+            background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.line)), roundedBackground(R.color.bg, 20), null)
+            if (busy) {
+                progress = this
+            } else {
+                isEnabled = loading == null
+                alpha = if (isEnabled) 1f else 0.5f
+                setOnClickListener { download(offer) }
+            }
+        }
     }
 
-    private fun showOffer(offer: Offer, update: Boolean) {
-        val count = resources.getQuantityString(R.plurals.entries, offer.entries, offer.entries)
-        val size = Formatter.formatShortFileSize(this, offer.size)
-        content.addView(label(pairName(offer.source, offer.target), 17f).topDp(12))
-        val line = label(getString(R.string.offer_line, count, size), 14f, R.color.muted)
-        content.addView(line)
-        if (loading == offer.file) {
-            progress = line
-            line.text = getString(R.string.download_progress, 0)
-        } else {
-            val title = if (update) R.string.button_update else R.string.button_download
-            content.addView(button(getString(title)) { download(offer) }.apply { isEnabled = loading == null }.topDp(4))
+    /** A title, rows on a common background and an optional explanation under them. */
+    private fun group(title: Int, hint: Int? = null, rows: LinearLayout.() -> Unit) {
+        content.addView(label(getString(title), 14f, R.color.muted, bold = true).apply { padDp(16, 0) }.topDp(20))
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBackground(R.color.chip, 24)
+            clipToOutline = true
+            rows()
         }
+        content.addView(card.topDp(8))
+        if (hint != null) content.addView(label(getString(hint), 13f, R.color.muted).apply { padDp(16, 0) }.topDp(8))
+    }
+
+    private fun LinearLayout.row(title: String, detail: String? = null, end: View? = null, action: (() -> Unit)? = null) {
+        if (childCount > 0) {
+            val line = View(context).apply { setBackgroundColor(getColor(R.color.divider)) }
+            val size = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
+            addView(line, size.apply { setMargins(dp(16), 0, dp(16), 0) })
+        }
+        val texts = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(label(title, 17f))
+            if (detail != null) addView(label(detail, 14f, R.color.muted).topDp(2))
+        }
+        val row = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(60)
+            padDp(16, 10)
+            addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            if (end != null) {
+                val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
+                addView(end, LinearLayout.LayoutParams(wrap, wrap).apply { marginStart = dp(12) })
+            }
+            if (action != null) {
+                background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.line)), null, ColorDrawable(Color.WHITE))
+                setOnClickListener { action() }
+            }
+        }
+        addView(row)
+    }
+
+    /** Removal is here and not in the list, where it would be easy to hit by accident. */
+    private fun showDetails(dictionary: Dictionary) {
+        AlertDialog.Builder(this)
+            .setTitle(pairName(dictionary.source, dictionary.target))
+            .setMessage(getString(R.string.data_license, dictionary.attribution, dictionary.license))
+            .setPositiveButton(R.string.button_close, null)
+            .setNeutralButton(R.string.button_remove) { _, _ -> confirmRemoval(dictionary) }
+            .show()
     }
 
     private fun loadCatalog() {
@@ -203,6 +288,7 @@ class SettingsActivity : Activity() {
 
     private companion object {
         const val REQUEST_FILE = 1
+        const val SOURCE_CODE = "https://github.com/ageev/MaxDic"
         val LANGUAGE_TAGS = listOf("", "en", "ru")
     }
 }

@@ -28,13 +28,13 @@ Some screens built with Jetpack Compose, such as the subject line in Proton Mail
 
 ## Install
 
-Open the latest successful run on the [Actions page](https://github.com/ageev/MaxDic/actions), download the `MaxDic` artifact (this needs a GitHub account), unpack it and open `MaxDic.apk` on the phone. Builds before 0.5 used throwaway keys, so uninstall them once. Later builds update in place.
+Download `MaxDic.apk` from the newest version on the [Releases page](https://github.com/ageev/MaxDic/releases) and open it on the phone. Builds before 0.5 used throwaway keys, so uninstall them once. Later builds update in place.
 
 ## Dictionaries
 
-Tap the settings button in MaxDic, then "Show dictionaries to download". The files come from the [dictionaries release](https://github.com/ageev/MaxDic/releases/tag/dictionaries), and MaxDic checks each one before it installs it.
+Tap the settings button in MaxDic, then "Show available". The files come from the [dictionaries release](https://github.com/ageev/MaxDic/releases/tag/dictionaries), and MaxDic checks each one before it installs it.
 
-You can also add a `.db` file of your own: tap "Add from a file" in the settings. A newer file for the same language pair replaces the old one.
+You can also add a `.db` file of your own: tap "Use a file" in the settings. A newer file for the same language pair replaces the old one.
 
 ## Build a dictionary
 

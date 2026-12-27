@@ -3,7 +3,7 @@
     <string name="app_name" translatable="false">MaxDic</string>
     <string name="service_summary">Popup right after you select a word</string>
     <string name="service_description">MaxDic receives one kind of event: the text selection changed. The event carries the text of the block with the selected word, and MaxDic shows a popup for that word. It cannot read the rest of the screen or press anything. Input fields and passwords are skipped. The text is not saved or sent anywhere. The app goes online only to download dictionaries, when you ask it to.</string>
-    <string name="language_title">Language</string>
+    <string name="language_title">App language</string>
     <string name="language_system">System default</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_russian" translatable="false">Русский</string>
@@ -16,7 +16,7 @@
     <string name="dictionary_outdated">To search from Russian, update the dictionary in the settings.</string>
     <string name="no_dictionaries">No dictionary is installed yet. Download one in the settings.</string>
     <string name="dictionaries_title">Dictionaries</string>
-    <string name="button_add">Add from a file</string>
+    <string name="button_add">Use a file</string>
     <string name="button_remove">Remove</string>
     <string name="remove_title">Remove %1$s?</string>
     <string name="remove_message">You can download it or add the file again later.</string>
@@ -24,11 +24,11 @@
     <string name="install_done">Dictionary added</string>
     <string name="install_failed">The dictionary was not added. The file is damaged or is not a MaxDic dictionary, or there is not enough space.</string>
     <string name="data_license">%1$s License: %2$s.</string>
+    <string name="group_reading">While reading</string>
     <string name="service_title">Popup on selection</string>
     <string name="service_on">On</string>
     <string name="service_off">Off</string>
     <string name="service_hint">MaxDic receives only the text block in which you select a word. It cannot read the rest of the screen or press anything.</string>
-    <string name="button_service">Open accessibility settings</string>
     <string name="pair" translatable="false">%1$s - %2$s</string>
     <string name="plural">pl. %1$s</string>
     <string name="pos_noun">noun</string>
@@ -52,9 +52,19 @@
         <item quantity="other">%1$,d entries</item>
     </plurals>
 
+    <string name="button_back">Back</string>
+    <string name="button_close">Close</string>
+    <string name="group_app">App</string>
+    <string name="version" translatable="false">MaxDic %1$s</string>
+    <string name="source_code">Source code on GitHub</string>
+    <string name="none_installed">None yet</string>
+    <string name="catalog_title">Add dictionaries</string>
+    <string name="catalog_source">List on GitHub</string>
+    <string name="catalog_updates">No new languages, but there are updates above.</string>
+    <string name="file_kind">A MaxDic file with the .db extension</string>
     <string name="settings_title">Settings</string>
     <string name="button_get">Get dictionaries</string>
-    <string name="button_catalog">Show dictionaries to download</string>
+    <string name="button_catalog">Show available</string>
     <string name="catalog_hint">MaxDic goes online only here, after your tap, and only to GitHub. The words you look up never leave the phone.</string>
     <string name="catalog_loading">Loading the list</string>
     <string name="catalog_failed">The list did not load. Check the connection.</string>
@@ -62,6 +72,6 @@
     <string name="offer_line" translatable="false">%1$s, %2$s</string>
     <string name="button_download">Download</string>
     <string name="button_update">Update</string>
-    <string name="download_progress">Downloading: %1$d%%</string>
+    <string name="download_progress" translatable="false">%1$d%%</string>
     <string name="download_failed">The dictionary did not download. Check the connection and free space.</string>
 </resources>

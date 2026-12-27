@@ -2,7 +2,7 @@
 <resources>
     <string name="service_summary">Карточка сразу после выделения слова</string>
     <string name="service_description">MaxDic получает только одно событие: «изменилось выделение текста». В нём приходит текст того блока, где выделено слово, и MaxDic показывает карточку для этого слова. Остальной экран он прочитать не может, нажать что-либо тоже. Поля ввода и пароли пропускаются. Текст не сохраняется и никуда не отправляется. В интернет приложение выходит, только чтобы скачать словари, когда ты сам попросишь.</string>
-    <string name="language_title">Язык</string>
+    <string name="language_title">Язык приложения</string>
     <string name="language_system">Как в системе</string>
 
     <string name="search_hint">Слово на любом языке</string>
@@ -13,7 +13,7 @@
     <string name="dictionary_outdated">Чтобы искать с русского, обнови словарь в настройках.</string>
     <string name="no_dictionaries">Пока нет ни одного словаря. Скачай его в настройках.</string>
     <string name="dictionaries_title">Словари</string>
-    <string name="button_add">Добавить из файла</string>
+    <string name="button_add">Взять из файла</string>
     <string name="button_remove">Удалить</string>
     <string name="remove_title">Удалить %1$s?</string>
     <string name="remove_message">Потом его можно будет скачать или добавить из файла снова.</string>
@@ -21,11 +21,11 @@
     <string name="install_done">Словарь добавлен</string>
     <string name="install_failed">Словарь не добавлен. Файл повреждён, это не словарь MaxDic или на телефоне не хватает места.</string>
     <string name="data_license">%1$s Лицензия: %2$s.</string>
+    <string name="group_reading">При чтении</string>
     <string name="service_title">Карточка по выделению</string>
     <string name="service_on">Включена</string>
     <string name="service_off">Выключена</string>
     <string name="service_hint">MaxDic получает только текст того блока, где ты выделяешь слово. Остальной экран он прочитать не может, нажать что-либо тоже.</string>
-    <string name="button_service">Открыть специальные возможности</string>
     <string name="plural">мн. %1$s</string>
     <string name="pos_noun">сущ.</string>
     <string name="pos_verb">гл.</string>
@@ -50,15 +50,23 @@
         <item quantity="other">%1$,d статьи</item>
     </plurals>
 
+    <string name="button_back">Назад</string>
+    <string name="button_close">Закрыть</string>
+    <string name="group_app">Приложение</string>
+    <string name="source_code">Исходный код на GitHub</string>
+    <string name="none_installed">Пока ни одного</string>
+    <string name="catalog_title">Добавить словари</string>
+    <string name="catalog_source">Список на GitHub</string>
+    <string name="catalog_updates">Новых языков нет, но выше есть обновления.</string>
+    <string name="file_kind">Файл MaxDic с расширением .db</string>
     <string name="settings_title">Настройки</string>
     <string name="button_get">Скачать словари</string>
-    <string name="button_catalog">Показать словари для загрузки</string>
+    <string name="button_catalog">Показать доступные</string>
     <string name="catalog_hint">MaxDic выходит в интернет только здесь, по твоему нажатию и только на GitHub. Слова, которые ты ищешь, остаются на телефоне.</string>
     <string name="catalog_loading">Загружаю список</string>
     <string name="catalog_failed">Список не загрузился. Проверь связь.</string>
     <string name="catalog_empty">Все доступные словари уже установлены.</string>
     <string name="button_download">Скачать</string>
     <string name="button_update">Обновить</string>
-    <string name="download_progress">Скачиваю: %1$d%%</string>
     <string name="download_failed">Словарь не скачался. Проверь связь и свободное место.</string>
 </resources>
