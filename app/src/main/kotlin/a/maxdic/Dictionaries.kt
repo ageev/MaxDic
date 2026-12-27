@@ -11,13 +11,13 @@ internal class Found(val word: String, val hits: List<Hit>)
 
 internal class Hit(val dictionary: Dictionary, val entries: List<Entry>)
 
-/** What the search shows: a list and the article of its best word. */
+/** What the search shows: a list and the article of its first word. */
 internal class Results(
-    val hits: List<Hit>,
+    val entries: List<Entry>,
     val best: Found?,
     /** Nothing matches, so these are words that look alike. */
     val similar: Boolean,
-    /** A Russian word was typed, but some dictionaries are too old for that. */
+    /** A Russian word was typed, but the dictionary is too old for that. */
     val outdated: Boolean,
 )
 
@@ -48,37 +48,27 @@ internal object Dictionaries {
         }
     }
 
-    /** Words for what was typed so far, in both directions. May take a while, so call it off the main thread. */
+    /**
+     * Words for what was typed so far, in both directions. May take a while, so call it off the main thread.
+     * Null if the dictionary was removed or replaced in the meantime.
+     */
     @Synchronized
-    fun search(context: Context, text: String): Results {
-        val dictionaries = opened(context).values
+    fun search(context: Context, dictionary: Dictionary, text: String): Results? {
+        if (dictionary !in opened(context).values) return null
         val russian = Russian.isRussian(text)
-        val exact = dictionaries.associateWith { if (russian) it.translate(text, MAX_SUGGESTIONS) else it.lookup(text) }
-        val hits = exact.map { (dictionary, entries) ->
-            val longer = if (russian) {
-                dictionary.suggestTranslations(text, MAX_SUGGESTIONS)
-            } else {
-                dictionary.suggest(text, MAX_SUGGESTIONS)
-            }
-            hit(dictionary, entries + longer)
-        }.filter { it.entries.isNotEmpty() }
-        val similar = hits.isEmpty()
-        val shown = if (similar) {
-            dictionaries.map { hit(it, it.similar(text, MAX_SUGGESTIONS)) }.filter { it.entries.isNotEmpty() }
+        val matches = if (russian) {
+            dictionary.translate(text, MAX_SUGGESTIONS) + dictionary.suggestTranslations(text, MAX_SUGGESTIONS)
         } else {
-            // The language that has the word itself goes first, then the one where it is more common.
-            hits.sortedWith(compareBy({ exact.getValue(it.dictionary).isEmpty() }, { if (russian) 0 else -it.entries[0].frequency }))
+            dictionary.lookup(text) + dictionary.suggest(text, MAX_SUGGESTIONS)
         }
+        val entries = matches.ifEmpty { dictionary.similar(text, MAX_SUGGESTIONS) }.distinctBy(Entry::lemma).take(MAX_SUGGESTIONS)
         return Results(
-            hits = shown,
-            best = shown.firstOrNull()?.let { article(context, it.dictionary, it.entries[0].lemma) },
-            similar = similar,
-            outdated = russian && dictionaries.any { !it.reversible && it.target == "ru" },
+            entries = entries,
+            best = entries.firstOrNull()?.let { article(context, dictionary, it.lemma) },
+            similar = matches.isEmpty(),
+            outdated = russian && !dictionary.reversible && dictionary.target == "ru",
         )
     }
-
-    private fun hit(dictionary: Dictionary, entries: List<Entry>) =
-        Hit(dictionary, entries.distinctBy(Entry::lemma).take(MAX_SUGGESTIONS))
 
     /** Null if the dictionary was removed or replaced after the search. */
     @Synchronized

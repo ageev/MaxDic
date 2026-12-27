@@ -10,6 +10,7 @@ Offline popup dictionary for reading on Android. Select a word in any app and th
 - Tap the popup or swipe it up to open the word in the app, swipe it down to close it.
 - Search in the app by any form of a word. The article of the best match appears while you type.
 - Search in both directions: type a Russian word to find its translations.
+- Choose the languages at the top of the search. Only pairs with an installed dictionary are listed.
 - Misspelled words: if there is no such word, the app shows similar ones.
 - Interface in English and Russian. It follows the system language, and you can pick another one in the app.
 

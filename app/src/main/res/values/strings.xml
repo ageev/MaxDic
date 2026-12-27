@@ -10,8 +10,10 @@
 
     <string name="search_hint">A word in either language</string>
     <string name="not_found">Not in the dictionary</string>
+    <string name="language_from">Translate from: %1$s</string>
+    <string name="language_to">Translate to: %1$s</string>
     <string name="similar_words">No such word. Similar ones:</string>
-    <string name="dictionary_outdated">To search from Russian, update the dictionaries in the settings.</string>
+    <string name="dictionary_outdated">To search from Russian, update the dictionary in the settings.</string>
     <string name="no_dictionaries">No dictionary is installed yet. Download one in the settings.</string>
     <string name="dictionaries_title">Dictionaries</string>
     <string name="button_add">Add from a file</string>

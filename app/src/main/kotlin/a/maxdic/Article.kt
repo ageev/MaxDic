@@ -104,8 +104,13 @@ private fun Context.grammar(entry: Entry): String? =
 /** For example "German - Russian", in the interface language. */
 internal fun Context.pairName(source: String, target: String): String {
     val ui = resources.configuration.locales[0]
-    fun name(code: String) = Locale.forLanguageTag(code).getDisplayLanguage(ui)
-    return getString(R.string.pair, name(source).replaceFirstChar { it.titlecase(ui) }, name(target))
+    return getString(R.string.pair, languageName(source), Locale.forLanguageTag(target).getDisplayLanguage(ui))
+}
+
+/** With a capital letter, in the interface language. */
+internal fun Context.languageName(code: String): String {
+    val ui = resources.configuration.locales[0]
+    return Locale.forLanguageTag(code).getDisplayLanguage(ui).replaceFirstChar { it.titlecase(ui) }
 }
 
 private fun Context.partOfSpeech(code: String): String {
