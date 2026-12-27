@@ -60,6 +60,11 @@ internal class Dictionary(file: File) : Closeable {
 
     /** Entries for any form of a word. The spelling of [text] decides which entry comes first. */
     fun lookup(text: String): List<Entry> {
+        val elided = if (source in ELIDING) ELISION.matchEntire(normalize(text))?.groupValues?.get(1) else null
+        return (exact(text) + elided?.let(::exact).orEmpty()).distinctBy(Entry::id)
+    }
+
+    private fun exact(text: String): List<Entry> {
         val found = db.rawQuery("$SELECT WHERE f.key = ? ORDER BY e.id", arrayOf(normalize(text))).use { rows ->
             buildList { while (rows.moveToNext()) add(rows.entry()) }
         }
@@ -107,6 +112,10 @@ internal class Dictionary(file: File) : Closeable {
         const val SELECT = "SELECT e.id, e.lemma, e.pos, e.gender, e.plural, e.verb_forms, e.ipa, e.note, e.senses, " +
             "f.key FROM form f JOIN entry e ON e.id = f.entry"
         val CODE = Regex("[a-z]{2,3}")
+
+        // French and Italian glue short words to the next one: l'homme, dell'uomo.
+        val ELIDING = setOf("fr", "it")
+        val ELISION = Regex("(?:[cdjlmnst]|qu|lorsqu|puisqu|jusqu|dell|nell|all|dall|sull|un|quest|quell)'(.+)")
     }
 }
 
