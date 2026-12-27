@@ -11,11 +11,11 @@ Early probe. There is no dictionary data yet. This build only checks how the tex
 - how long the popup takes to appear
 - whether the popup can open right after the long press, with no menu tap
 
-The last check is optional and uses an accessibility service, which you turn on yourself in system settings. It reads the selected word, skips input fields and passwords, and keeps the last 20 events in memory only. The app has no internet permission. For an APK installed by hand, Android may first ask you to allow restricted settings on the app info page.
+The last check is optional and uses an accessibility service, which you turn on yourself in system settings. The service receives only the event that the text selection changed. That event carries the text of the block with the selected word. The service cannot read the rest of the screen or press anything, skips input fields and passwords, and stores nothing. The app has no internet permission. For an APK installed by hand, Android may first ask you to allow restricted settings on the app info page.
 
 The interface is in English and Russian. It follows the system language, and you can pick another one in the app.
 
-Some screens built with Jetpack Compose, such as the subject line in Proton Mail, do not report the selected text to accessibility services. The popup cannot open by itself there: use the MaxDic item in the selection menu.
+Some screens built with Jetpack Compose, such as the subject line in Proton Mail, do not send this event. The popup cannot open by itself there: use the MaxDic item in the selection menu.
 
 Target devices: Android 16 and newer, mainly Samsung One UI 8 and 9.
 

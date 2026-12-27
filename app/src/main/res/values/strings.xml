@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name" translatable="false">MaxDic</string>
     <string name="service_summary">Popup right after you select a word</string>
-    <string name="service_description">MaxDic sees the word you select in any app and shows the popup right away. Input fields and passwords are skipped. The app has no internet access. Recent words are kept in memory only and are gone when the app stops.</string>
+    <string name="service_description">MaxDic receives one kind of event: the text selection changed. The event carries the text of the block with the selected word, and MaxDic shows a popup for that word. It cannot read the rest of the screen or press anything. Input fields and passwords are skipped. The text is not saved, and the app has no internet access.</string>
 
     <string name="main_title">MaxDic: menu check</string>
     <string name="main_hint">Turn on the selection popup, then long-press a word here, in the browser and in your reading app.</string>
@@ -30,23 +30,12 @@
     <string name="report_nothing">nothing</string>
     <string name="report_error">error: %1$s</string>
 
-    <string name="log_selection">%1$s, selection %2$s: %3$s</string>
-    <string name="log_long_press">%1$s, long press %2$s: %3$s</string>
-    <string name="log_answer">%1$s (%2$s)</string>
-    <string name="log_no_word">no word</string>
-    <string name="how_event">event</string>
-    <string name="how_event_parts">event, parts: %1$d</string>
-    <string name="how_node">node</string>
-    <string name="how_page">page</string>
-    <string name="how_page_start">page, start</string>
-    <string name="how_scan">%1$s, screen scan</string>
-
     <string name="popup_empty">(empty)</string>
     <string name="popup_selected">Selected: %1$s</string>
     <string name="popup_entry_menu">Opened from: MaxDic in the menu</string>
     <string name="popup_entry_translate">Opened from: system Translate</string>
     <string name="popup_entry_share">Opened from: Share</string>
-    <string name="popup_entry_selection">Opened from: the selection itself (%1$s)</string>
+    <string name="popup_entry_selection">Opened from: the selection itself</string>
     <string name="popup_app">App: %1$s</string>
     <string name="popup_app_unknown">App: unknown</string>
     <string name="popup_cold_start">cold start: %1$d ms</string>

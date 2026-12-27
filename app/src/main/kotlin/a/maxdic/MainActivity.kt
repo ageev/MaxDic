@@ -113,8 +113,7 @@ class MainActivity : Activity() {
         appendLine("${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (${Build.DISPLAY})")
         appendLine(getString(R.string.report_languages, resources.configuration.locales.toLanguageTags()))
         appendLine()
-        appendLine(getString(if (SelectionLog.running) R.string.report_service_on else R.string.report_service_off))
-        SelectionLog.lines().forEach { appendLine("- ${it(this@MainActivity)}") }
+        appendLine(getString(if (SelectionService.running) R.string.report_service_on else R.string.report_service_off))
         appendLine()
         appendLine(getString(R.string.report_menu))
         handlers(Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain")).forEachIndexed { i, app ->
