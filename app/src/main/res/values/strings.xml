@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name" translatable="false">MaxDic</string>
     <string name="service_summary">Popup right after you select a word</string>
-    <string name="service_description">MaxDic receives one kind of event: the text selection changed. The event carries the text of the block with the selected word, and MaxDic shows a popup for that word. It cannot read the rest of the screen or press anything. Input fields and passwords are skipped. The text is not saved, and the app has no internet access.</string>
+    <string name="service_description">MaxDic receives one kind of event: the text selection changed. The event carries the text of the block with the selected word, and MaxDic shows a popup for that word. It cannot read the rest of the screen or press anything. Input fields and passwords are skipped. The text is not saved or sent anywhere. The app goes online only to download dictionaries, when you ask it to.</string>
     <string name="language_title">Language</string>
     <string name="language_system">System default</string>
     <string name="language_english" translatable="false">English</string>
@@ -10,13 +10,13 @@
 
     <string name="search_hint">Any form of a word</string>
     <string name="not_found">Not in the dictionary</string>
-    <string name="no_dictionaries">No dictionary is installed yet. Add a dictionary file (.db).</string>
+    <string name="no_dictionaries">No dictionary is installed yet. Download one in the settings.</string>
     <string name="dictionaries_title">Dictionaries</string>
-    <string name="button_add">Add dictionary</string>
+    <string name="button_add">Add from a file</string>
     <string name="button_remove">Remove</string>
     <string name="remove_title">Remove %1$s?</string>
-    <string name="remove_message">You can add the file again later.</string>
-    <string name="install_started">Adding the dictionary…</string>
+    <string name="remove_message">You can download it or add the file again later.</string>
+    <string name="install_started">Adding the dictionary</string>
     <string name="install_done">Dictionary added</string>
     <string name="install_failed">The dictionary was not added. The file is damaged or is not a MaxDic dictionary, or there is not enough space.</string>
     <string name="data_license">%1$s License: %2$s.</string>
@@ -47,4 +47,17 @@
         <item quantity="one">%1$,d entry</item>
         <item quantity="other">%1$,d entries</item>
     </plurals>
+
+    <string name="settings_title">Settings</string>
+    <string name="button_get">Get dictionaries</string>
+    <string name="button_catalog">Show dictionaries to download</string>
+    <string name="catalog_hint">MaxDic goes online only here, after your tap, and only to GitHub. The words you look up never leave the phone.</string>
+    <string name="catalog_loading">Loading the list</string>
+    <string name="catalog_failed">The list did not load. Check the connection.</string>
+    <string name="catalog_empty">You have all available dictionaries.</string>
+    <string name="offer_line" translatable="false">%1$s, %2$s</string>
+    <string name="button_download">Download</string>
+    <string name="button_update">Update</string>
+    <string name="download_progress">Downloading: %1$d%%</string>
+    <string name="download_failed">The dictionary did not download. Check the connection and free space.</string>
 </resources>

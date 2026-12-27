@@ -51,7 +51,7 @@ internal fun Context.sheet(actions: SheetActions, content: LinearLayout.() -> Un
 internal fun LinearLayout.addArticles(found: Found) {
     for (hit in found.hits) {
         for ((lemma, entries) in hit.entries.groupBy(Entry::lemma)) addArticle(lemma, entries)
-        addText(context.pairName(hit.dictionary), 13f, R.color.muted, top = 14)
+        addText(context.pairName(hit.dictionary.source, hit.dictionary.target), 13f, R.color.muted, top = 14)
     }
 }
 
@@ -81,7 +81,8 @@ private fun LinearLayout.addText(text: CharSequence, size: Float, color: Int, to
 
 /** The word with its article, which is coloured by gender. */
 internal fun Context.headword(lemma: String, gender: String?): CharSequence {
-    if (gender == null) return lemma
+    // Other languages have a mark such as "m" instead of an article. It goes to the grammar line.
+    if (gender == null || !gender.isArticle()) return lemma
     val text = SpannableStringBuilder("$gender $lemma")
     val color = when (gender) {
         "der" -> R.color.der
@@ -93,17 +94,18 @@ internal fun Context.headword(lemma: String, gender: String?): CharSequence {
     return text
 }
 
+private fun String.isArticle() = startsWith("d")
+
 private fun Context.grammar(entry: Entry): String? =
-    listOfNotNull(entry.plural?.let { getString(R.string.plural, it) }, entry.verbForms)
+    listOfNotNull(entry.gender?.takeUnless { it.isArticle() }, entry.plural?.let { getString(R.string.plural, it) }, entry.verbForms)
         .joinToString(" · ")
         .ifEmpty { null }
 
 /** For example "German - Russian", in the interface language. */
-internal fun Context.pairName(dictionary: Dictionary): String {
+internal fun Context.pairName(source: String, target: String): String {
     val ui = resources.configuration.locales[0]
     fun name(code: String) = Locale.forLanguageTag(code).getDisplayLanguage(ui)
-    val source = name(dictionary.source).replaceFirstChar { it.titlecase(ui) }
-    return getString(R.string.pair, source, name(dictionary.target))
+    return getString(R.string.pair, name(source).replaceFirstChar { it.titlecase(ui) }, name(target))
 }
 
 private fun Context.partOfSpeech(code: String): String {

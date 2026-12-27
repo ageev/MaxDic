@@ -1,29 +1,27 @@
 package a.maxdic
 
 import android.app.Activity
-import android.app.AlertDialog
-import android.app.LocaleManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import android.content.res.ColorStateList
+import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
-import android.os.LocaleList
-import android.provider.Settings
 import android.text.Editable
 import android.text.InputType
 import android.text.TextUtils
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.WindowInsets
+import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
-import kotlin.concurrent.thread
 
-/** Search, and with an empty search field the dictionaries and settings. */
+/** Search. Everything else is behind the menu button. */
 class MainActivity : Activity() {
 
     private lateinit var search: EditText
@@ -53,7 +51,7 @@ class MainActivity : Activity() {
         }
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(label(getString(R.string.app_name), 26f, bold = true))
+            addView(titleBar())
             addView(search.topDp(8))
             addView(content)
         }
@@ -71,6 +69,19 @@ class MainActivity : Activity() {
         if (savedInstanceState == null) openFrom(intent) else opened = savedInstanceState.getString(WORD)
     }
 
+    private fun titleBar() = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        val title = label(getString(R.string.app_name), 26f, bold = true)
+        addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val menu = ImageButton(context).apply {
+            setImageResource(R.drawable.settings)
+            contentDescription = getString(R.string.settings_title)
+            background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.line)), null, null)
+            setOnClickListener { openSettings() }
+        }
+        addView(menu, LinearLayout.LayoutParams(dp(48), dp(48)))
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openFrom(intent)
@@ -82,7 +93,15 @@ class MainActivity : Activity() {
     }
 
     private fun openFrom(intent: Intent) {
-        intent.getStringExtra(WORD)?.let(::open)
+        val word = intent.getStringExtra(WORD)
+        if (word != null) {
+            open(word)
+        } else if (search.text.isEmpty() && Dictionaries.all(this).isNotEmpty()) {
+            search.requestFocus()
+            window.setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
+            )
+        }
     }
 
     private fun open(word: String) {
@@ -108,7 +127,7 @@ class MainActivity : Activity() {
         }
         val found = opened?.let { Dictionaries.find(this, it) }
         when {
-            text.isEmpty() -> showHome()
+            text.isEmpty() -> showEmpty()
             found != null -> content.addArticles(found)
             else -> showResults(text)
         }
@@ -122,7 +141,7 @@ class MainActivity : Activity() {
             content.addView(label(getString(message), 17f, R.color.muted).topDp(16))
         }
         for (hit in hits) {
-            if (dictionaries > 1) content.addView(label(pairName(hit.dictionary), 14f, R.color.muted).topDp(16))
+            if (dictionaries > 1) content.addView(label(pairName(hit.dictionary.source, hit.dictionary.target), 14f, R.color.muted).topDp(16))
             for (entry in hit.entries) content.addView(result(entry))
         }
     }
@@ -145,104 +164,16 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun showHome() {
-        val dictionaries = Dictionaries.all(this)
-        section(R.string.dictionaries_title)
-        if (dictionaries.isEmpty()) content.addView(label(getString(R.string.no_dictionaries), 16f).topDp(6))
-        for (dictionary in dictionaries) showDictionary(dictionary)
-        content.addView(button(getString(R.string.button_add)) { chooseFile() }.topDp(8))
-
-        section(R.string.service_title)
-        val state = if (SelectionService.running) R.string.service_on else R.string.service_off
-        content.addView(label(getString(state), 16f).topDp(6))
-        content.addView(label(getString(R.string.service_hint), 14f, R.color.muted).topDp(4))
-        content.addView(
-            button(getString(R.string.button_service)) {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }.topDp(8),
-        )
-
-        section(R.string.language_title)
-        content.addView(button(languageNames()[chosenLanguage()]) { chooseLanguage() }.topDp(8))
+    private fun showEmpty() {
+        if (Dictionaries.all(this).isNotEmpty()) return
+        content.addView(label(getString(R.string.no_dictionaries), 17f, R.color.muted).topDp(16))
+        content.addView(button(getString(R.string.button_get)) { openSettings() }.topDp(8))
     }
 
-    private fun section(title: Int) = content.addView(label(getString(title), 19f, bold = true).topDp(28))
-
-    private fun showDictionary(dictionary: Dictionary) {
-        val count = resources.getQuantityString(R.plurals.entries, dictionary.entries, dictionary.entries)
-        content.addView(label(pairName(dictionary), 17f).topDp(10))
-        content.addView(label(count, 14f, R.color.muted))
-        content.addView(
-            label(getString(R.string.data_license, dictionary.attribution, dictionary.license), 12f, R.color.muted).topDp(4),
-        )
-        content.addView(button(getString(R.string.button_remove)) { confirmRemoval(dictionary) }.topDp(4))
-    }
-
-    private fun confirmRemoval(dictionary: Dictionary) {
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.remove_title, pairName(dictionary)))
-            .setMessage(R.string.remove_message)
-            .setPositiveButton(R.string.button_remove) { _, _ ->
-                Dictionaries.remove(this, dictionary)
-                refresh()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun chooseFile() {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
-        startActivityForResult(intent, REQUEST_FILE)
-    }
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        val uri = data?.data
-        if (requestCode == REQUEST_FILE && resultCode == RESULT_OK && uri != null) install(uri)
-    }
-
-    private fun install(uri: Uri) {
-        toast(R.string.install_started)
-        thread {
-            val installed = Dictionaries.install(applicationContext, uri)
-            runOnUiThread {
-                toast(if (installed) R.string.install_done else R.string.install_failed)
-                if (!isDestroyed) refresh()
-            }
-        }
-    }
-
-    private fun toast(message: Int) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-
-    private fun languageNames() = arrayOf(
-        getString(R.string.language_system),
-        getString(R.string.language_english),
-        getString(R.string.language_russian),
-    )
-
-    /** Position in [LANGUAGE_TAGS]. The system page for app languages may have set the choice too. */
-    private fun chosenLanguage(): Int {
-        val locales = getSystemService(LocaleManager::class.java).applicationLocales
-        return if (locales.isEmpty) 0 else LANGUAGE_TAGS.indexOf(locales[0].language).coerceAtLeast(0)
-    }
-
-    private fun chooseLanguage() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.language_title)
-            .setSingleChoiceItems(languageNames(), chosenLanguage()) { dialog, which ->
-                dialog.dismiss()
-                getSystemService(LocaleManager::class.java).applicationLocales =
-                    LocaleList.forLanguageTags(LANGUAGE_TAGS[which])
-                // The activity restarts only if the language on screen changes.
-                refresh()
-            }
-            .show()
-    }
+    private fun openSettings() = startActivity(Intent(this, SettingsActivity::class.java))
 
     internal companion object {
-        private const val REQUEST_FILE = 1
         private const val WORD = "word"
-        private val LANGUAGE_TAGS = listOf("", "en", "ru")
 
         /** Opens the app, with the full article of [word] if there is one. */
         fun intent(context: Context, word: String? = null): Intent =

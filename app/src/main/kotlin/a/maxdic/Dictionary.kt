@@ -33,6 +33,7 @@ internal class Dictionary(file: File) : Closeable {
     val source: String
     val target: String
     val entries: Int
+    val built: String
     val license: String
     val attribution: String
 
@@ -46,6 +47,7 @@ internal class Dictionary(file: File) : Closeable {
             source = meta.getValue("source").also { require(CODE.matches(it)) }
             target = meta.getValue("target").also { require(CODE.matches(it)) }
             entries = meta.getValue("entries").toInt()
+            built = meta.getValue("built")
             license = meta.getValue("license")
             attribution = meta.getValue("attribution")
             // Fails here, not at the first lookup, if a table or a column is missing.

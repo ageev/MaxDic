@@ -11,9 +11,9 @@ Offline popup dictionary for reading on Android. Select a word in any app and th
 - Search in the app by any form of a word.
 - Interface in English and Russian. It follows the system language, and you can pick another one in the app.
 
-MaxDic has no internet permission and does not store what you look up.
+MaxDic does not store or send what you look up. It goes online in one place only: when you open the list of dictionaries in the settings or download one, it contacts GitHub.
 
-The app comes without dictionary data. You add dictionary files yourself.
+The app comes without dictionary data. You download the dictionaries you need from its settings.
 
 Target devices: Android 16 and newer, mainly Samsung One UI 8 and 9.
 
@@ -25,11 +25,13 @@ Some screens built with Jetpack Compose, such as the subject line in Proton Mail
 
 ## Install
 
-There are no releases yet. Open the latest successful run on the [Actions page](https://github.com/ageev/MaxDic/actions), download the `MaxDic` artifact (this needs a GitHub account), unpack it and open `MaxDic.apk` on the phone. Builds before 0.5 used throwaway keys, so uninstall them once. Later builds update in place.
+Open the latest successful run on the [Actions page](https://github.com/ageev/MaxDic/actions), download the `MaxDic` artifact (this needs a GitHub account), unpack it and open `MaxDic.apk` on the phone. Builds before 0.5 used throwaway keys, so uninstall them once. Later builds update in place.
 
-## Add a dictionary
+## Dictionaries
 
-Copy a dictionary file, for example `maxdic-de-ru.db`, to the phone. In MaxDic tap "Add dictionary" and choose the file. A newer file for the same language pair replaces the old one.
+Tap the settings button in MaxDic, then "Show dictionaries to download". The files come from the [dictionaries release](https://github.com/ageev/MaxDic/releases/tag/dictionaries), and MaxDic checks each one before it installs it.
+
+You can also add a `.db` file of your own: tap "Add from a file" in the settings. A newer file for the same language pair replaces the old one.
 
 ## Build a dictionary
 

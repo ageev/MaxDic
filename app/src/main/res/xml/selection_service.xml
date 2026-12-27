@@ -6,5 +6,5 @@
     android:canRetrieveWindowContent="false"
     android:description="@string/service_description"
     android:notificationTimeout="0"
-    android:settingsActivity="a.maxdic.MainActivity"
+    android:settingsActivity="a.maxdic.SettingsActivity"
     android:summary="@string/service_summary" />

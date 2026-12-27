@@ -41,10 +41,17 @@ internal object Dictionaries {
 
     /** Copies and checks the file, so call it off the main thread. False if it is not a dictionary. */
     fun install(context: Context, uri: Uri): Boolean {
+        return install(context) { draft ->
+            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("No data")
+            input.use { from -> draft.outputStream().use { from.copyTo(it) } }
+        }
+    }
+
+    /** [fill] writes the dictionary into the file it gets. A broken one never replaces a working one. */
+    fun install(context: Context, fill: (File) -> Unit): Boolean {
         val draft = File.createTempFile("import", ".tmp", context.cacheDir)
         try {
-            val input = context.contentResolver.openInputStream(uri) ?: return false
-            input.use { from -> draft.outputStream().use { from.copyTo(it) } }
+            fill(draft)
             val name = Dictionary(draft).use { fileName(it) }
             synchronized(this) {
                 val dictionaries = opened(context)
