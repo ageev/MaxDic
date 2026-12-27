@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name" translatable="false">MaxDic</string>
     <string name="service_summary">Popup right after you select a word</string>
-    <string name="service_description">MaxDic sees the word you select in any app and shows the popup right away. When an app does not report the selection, MaxDic presses its own item in the selection menu. Input fields and passwords are skipped. The app has no internet access. Recent words are kept in memory only and are gone when the app stops.</string>
+    <string name="service_description">MaxDic sees the word you select in any app and shows the popup right away. Input fields and passwords are skipped. The app has no internet access. Recent words are kept in memory only and are gone when the app stops.</string>
 
     <string name="main_title">MaxDic: menu check</string>
     <string name="main_hint">Turn on the selection popup, then long-press a word here, in the browser and in your reading app.</string>
@@ -33,10 +33,6 @@
     <string name="log_selection">%1$s, selection %2$s: %3$s</string>
     <string name="log_long_press">%1$s, long press %2$s: %3$s</string>
     <string name="log_answer">%1$s (%2$s)</string>
-    <string name="log_toolbar">%1$s, selection menu: %2$s</string>
-    <string name="toolbar_pressed">pressed MaxDic</string>
-    <string name="toolbar_absent">no MaxDic item</string>
-    <string name="toolbar_editing">skipped, text is being edited</string>
     <string name="log_no_word">no word</string>
     <string name="how_event">event</string>
     <string name="how_event_parts">event, parts: %1$d</string>
@@ -48,7 +44,6 @@
     <string name="popup_empty">(empty)</string>
     <string name="popup_selected">Selected: %1$s</string>
     <string name="popup_entry_menu">Opened from: MaxDic in the menu</string>
-    <string name="popup_entry_auto">Opened from: MaxDic in the menu, pressed automatically</string>
     <string name="popup_entry_translate">Opened from: system Translate</string>
     <string name="popup_entry_share">Opened from: Share</string>
     <string name="popup_entry_selection">Opened from: the selection itself (%1$s)</string>

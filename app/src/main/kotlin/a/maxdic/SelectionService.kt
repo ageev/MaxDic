@@ -55,16 +55,12 @@ class SelectionService : AccessibilityService() {
     private var generation = 0
     private var shown = 0
     private var popup: View? = null
-    private lateinit var toolbar: SelectionToolbar
-    private val checkToolbar = Runnable { reader.execute { toolbar.check() } }
-    private var pending: Runnable? = null
 
     // A selection across several nodes arrives as one event per node. Main thread only, emptied after every pause.
     private val parts = LinkedHashMap<AccessibilityNodeInfo, String>()
     private var partsWindow = -1
 
     override fun onServiceConnected() {
-        toolbar = SelectionToolbar(this)
         SelectionLog.running = true
     }
 
@@ -85,12 +81,6 @@ class SelectionService : AccessibilityService() {
     override fun onInterrupt() = hide()
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
-            // The selection menu is a window of its own. Wait until it stops moving.
-            main.removeCallbacks(checkToolbar)
-            main.postDelayed(checkToolbar, TOOLBAR_MS)
-            return
-        }
         if (event.isPassword) return
         val selected = event.selectedText()
         val source = event.source
@@ -107,8 +97,8 @@ class SelectionService : AccessibilityService() {
 
         // Dragging a handle sends a stream of events: only the last one of each node matters.
         val current = ++generation
-        pending?.let(main::removeCallbacks)
-        val read = Runnable {
+        main.removeCallbacksAndMessages(null)
+        main.postDelayed({
             val burst = parts.toList()
             parts.clear()
             reader.execute {
@@ -118,7 +108,6 @@ class SelectionService : AccessibilityService() {
                     ?: listOfNotNull((selected ?: onlyPart(burst))?.let { Found(it) { ui -> ui.getString(R.string.how_event) } }, source?.let(::fromNode))
                         .ifEmpty { listOfNotNull(fromScreen()) }
                 val found = answers.maxByOrNull { it.text.length }
-                if (found != null) Cards.wordFound()
                 SelectionLog.add { ui ->
                     val seen = answers.joinToString { ui.getString(R.string.log_answer, it.text.take(40), it.how(ui)) }
                         .ifEmpty { ui.getString(R.string.log_no_word) }
@@ -132,9 +121,7 @@ class SelectionService : AccessibilityService() {
                     }
                 }
             }
-        }
-        pending = read
-        main.postDelayed(read, SETTLE_MS)
+        }, SETTLE_MS)
     }
 
     /** The part that comes first in reading order. Null unless the selection spans several nodes. */
@@ -248,7 +235,6 @@ class SelectionService : AccessibilityService() {
         }
         getSystemService(WindowManager::class.java).addView(root, params)
         popup = root
-        Cards.opened()
         root.viewTreeObserver.registerFrameCommitCallback {
             val ms = SystemClock.uptimeMillis() - eventTime
             root.post { timing.text = ui.getString(R.string.popup_since_selection, ms) }
@@ -256,16 +242,12 @@ class SelectionService : AccessibilityService() {
     }
 
     private fun hide() {
-        popup?.let {
-            getSystemService(WindowManager::class.java).removeViewImmediate(it)
-            Cards.closed()
-        }
+        popup?.let { getSystemService(WindowManager::class.java).removeViewImmediate(it) }
         popup = null
     }
 
     private companion object {
         const val SETTLE_MS = 120L
-        const val TOOLBAR_MS = 350L
         const val SCAN_MS = 400L
         const val MAX_SELECTION = 200
         const val SHADOW_DP = 24

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="service_summary">Карточка сразу после выделения слова</string>
-    <string name="service_description">MaxDic видит слово, которое ты выделил в любом приложении, и сразу показывает карточку. Если приложение не сообщает о выделении, MaxDic сам нажимает свой пункт в меню выделения. Поля ввода и пароли пропускаются. У приложения нет доступа в интернет, последние слова хранятся только в памяти и пропадают при остановке приложения.</string>
+    <string name="service_description">MaxDic видит слово, которое ты выделил в любом приложении, и сразу показывает карточку. Поля ввода и пароли пропускаются. У приложения нет доступа в интернет, последние слова хранятся только в памяти и пропадают при остановке приложения.</string>
 
     <string name="main_title">MaxDic: проверка меню</string>
     <string name="main_hint">Включи карточку по выделению, потом выдели слово длинным тапом здесь, в браузере и в читалке.</string>
@@ -30,10 +30,6 @@
     <string name="log_selection">%1$s, выделение %2$s: %3$s</string>
     <string name="log_long_press">%1$s, длинный тап %2$s: %3$s</string>
     <string name="log_answer">%1$s (%2$s)</string>
-    <string name="log_toolbar">%1$s, меню выделения: %2$s</string>
-    <string name="toolbar_pressed">нажат MaxDic</string>
-    <string name="toolbar_absent">пункта MaxDic нет</string>
-    <string name="toolbar_editing">пропущено, текст редактируется</string>
     <string name="log_no_word">слова нет</string>
     <string name="how_event">событие</string>
     <string name="how_event_parts">событие, частей: %1$d</string>
@@ -45,7 +41,6 @@
     <string name="popup_empty">(пусто)</string>
     <string name="popup_selected">Выделено: %1$s</string>
     <string name="popup_entry_menu">Вход: пункт MaxDic в меню</string>
-    <string name="popup_entry_auto">Вход: пункт MaxDic в меню, нажат автоматически</string>
     <string name="popup_entry_translate">Вход: системное «Перевести»</string>
     <string name="popup_entry_share">Вход: «Поделиться»</string>
     <string name="popup_entry_selection">Вход: сразу по выделению (%1$s)</string>

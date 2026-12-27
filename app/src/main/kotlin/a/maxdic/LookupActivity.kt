@@ -49,21 +49,10 @@ class LookupActivity : Activity() {
         }
     }
 
-    override fun onStart() {
-        super.onStart()
-        Cards.opened()
-    }
-
-    override fun onStop() {
-        Cards.closed()
-        super.onStop()
-    }
-
     private fun sheet(intent: Intent, timing: View): LinearLayout {
         val (text, entry) = when (intent.action) {
             Intent.ACTION_PROCESS_TEXT ->
-                intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) to
-                    if (Cards.takePressed()) R.string.popup_entry_auto else R.string.popup_entry_menu
+                intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) to R.string.popup_entry_menu
             Intent.ACTION_TRANSLATE ->
                 intent.getCharSequenceExtra(Intent.EXTRA_TEXT) to R.string.popup_entry_translate
             else ->
