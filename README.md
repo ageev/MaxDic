@@ -36,10 +36,12 @@ You can also add a `.db` file of your own: tap "Add from a file" in the settings
 ## Build a dictionary
 
 ```
-python3 tools/build_db.py path/to/kindle-dict-de-ru out
+python3 -m venv venv
+venv/bin/pip install wordfreq snowballstemmer
+venv/bin/python tools/build_db.py path/to/kindle-dict-de-ru out
 ```
 
-Needs Python 3 and nothing else. The folder must hold a finished dictionary project: `build_full.py`, the lexicon and the translations. These projects are not part of this repository.
+Needs Python 3 and two packages: wordfreq for word frequencies and snowballstemmer for the Russian index. The folder must hold a finished dictionary project: `build_full.py`, the lexicon and the translations. These projects are not part of this repository.
 
 ## Build the app
 
@@ -53,4 +55,4 @@ Needs JDK 17 and Android SDK 37.
 
 The code is under the [MIT license](LICENSE).
 
-Dictionary files are separate. They are derived from Wiktionary and stay under CC BY-SA 4.0.
+Dictionary files are separate. They are derived from Wiktionary, with word frequencies from wordfreq, and stay under CC BY-SA 4.0.

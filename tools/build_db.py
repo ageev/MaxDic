@@ -1,15 +1,26 @@
 #!/usr/bin/env python3
 """Build a MaxDic database from a finished dictionary folder.
 
-usage: build_db.py PAIR_DIR OUT_DIR [--check 200]
+usage: build_db.py PAIR_DIR OUT_DIR [--check 200] [--built 2026-12-27.2]
+
+Needs two packages: pip install wordfreq snowballstemmer
 
 PAIR_DIR is named <anything>-<source>-<target> and holds build_full.py, the lexicon and the translations.
 The articles come from the functions of that build_full.py, so the text equals the e-reader edition.
 Nothing inside PAIR_DIR is changed.
+
+entry.freq is the Zipf frequency of the lemma from wordfreq times 100, 0 if unknown.
+
+The reverse table finds entries by their Russian translations. Its keys are stems, so the app has to prepare
+what is typed with the same steps, see stems(): lower case, yo as ye, words are runs of letters and digits with
+inner hyphens, each word goes through the Snowball Russian stemmer, and the stems are joined by one space.
+A key is a whole translation of up to 4 words or one content word of a longer translation.
+A lower rank is a better answer, see rank().
 """
 import argparse
 import contextlib
 import datetime
+import functools
 import glob
 import html
 import importlib.util
@@ -20,6 +31,9 @@ import re
 import sqlite3
 import sys
 import unicodedata
+
+import snowballstemmer
+import wordfreq
 
 APPLICATION_ID = 0x4D584443  # "MXDC"
 USER_VERSION = 1
@@ -36,10 +50,33 @@ CREATE TABLE entry(
     verb_forms TEXT,
     ipa TEXT,
     note TEXT,
-    senses TEXT NOT NULL
+    senses TEXT NOT NULL,
+    freq INTEGER NOT NULL
 );
 CREATE TABLE form(key TEXT NOT NULL, entry INTEGER NOT NULL, PRIMARY KEY(key, entry)) WITHOUT ROWID;
+CREATE TABLE reverse(
+    key TEXT NOT NULL, rank INTEGER NOT NULL, entry INTEGER NOT NULL, PRIMARY KEY(key, rank, entry)
+) WITHOUT ROWID;
 """
+
+MAX_PHRASE = 4  # words in a key
+MAX_ANSWERS = 80  # entries per key
+WORD = re.compile(r"[^\W_]+(?:-[^\W_]+)*")
+BRACKETS = re.compile(r"\([^()]*\)")
+FUNCTION_WORDS = set(
+    "а без бы в во вы для до его ее если же за и из или им их к как ко кто ли либо мы на над не нет ни но о об он она "
+    "они оно от перед по под при про с свой себе себя со так то тот ты у что чтобы это этот я".split()
+)
+
+# Letters that were damaged in the stored translations.
+REPAIRS = {
+    "ножев\ufffd\ufffdя": "ножевая",
+    "райте\ufffd\ufffd": "райтер",
+    "субстантивный, субстантивн\ufffd\ufffdй": "субстантивный",
+    "цинд\ufffd\ufffdнический": "циндинический",
+    "психос\ufffd\ufffdазия": "психостазия",
+    "полне\ufffd\ufffdь": "полнеть",
+}
 
 
 def normalize(text):
@@ -52,6 +89,86 @@ def keys(word, source):
     found = {key}
     if source == "de" and "ß" in key:
         found.add(key.replace("ß", "ss"))
+    return found
+
+
+def repair(text):
+    if "\ufffd" in text:
+        for damaged, right in REPAIRS.items():
+            text = text.replace(damaged, right)
+    return text
+
+
+@functools.cache
+def stem(word, stemmer=snowballstemmer.stemmer("russian")):
+    return stemmer.stemWord(word)
+
+
+def words(text):
+    """The app splits what is typed in the same way. Keep both in sync."""
+    return WORD.findall(unicodedata.normalize("NFC", text).lower().replace("ё", "е"))
+
+
+def stems(text):
+    return " ".join(map(stem, words(text)))
+
+
+def frequency(lemma, language):
+    return round(wordfreq.zipf_frequency(lemma, language) * 100)
+
+
+def split_translations(sense):
+    """Split at commas and semicolons outside brackets."""
+    depth, part = 0, ""
+    for char in sense:
+        depth += (char == "(") - (char == ")")
+        if char in ",;" and depth <= 0:
+            yield part
+            part = ""
+        else:
+            part += char
+    yield part
+
+
+def rank(freq, sense, position, labelled, qualified, inside):
+    """Lower is better. One step of the Zipf scale weighs as much as RARITY / SENSE senses."""
+    return (
+        max(0, 700 - freq) * RARITY // 100
+        + min(sense, 10) * SENSE
+        + min(position, 10) * POSITION
+        + labelled * LABELLED
+        + qualified * QUALIFIED
+        + inside * INSIDE
+    )
+
+
+RARITY = 20
+SENSE = 12
+POSITION = 8
+LABELLED = 30  # "(устар.) ...", "(разг.) ..."
+QUALIFIED = 25  # "идти (о дожде)" is not simply "идти"
+INSIDE = 1000  # one word of a longer translation
+
+
+def reverse_keys(senses, freq):
+    """{key: best rank} for one entry."""
+    found = {}
+    for number, sense in enumerate(senses):
+        labelled = sense.startswith("(")
+        for position, part in enumerate(split_translations(sense)):
+            bare = BRACKETS.sub(" ", part)
+            tokens = words(bare)
+            if not re.search("[а-я]", " ".join(tokens)):
+                continue
+            qualified = bool(re.search(r"\w.*\(", BRACKETS.sub("(", part)))
+            keys_here = []
+            if len(tokens) <= MAX_PHRASE:
+                keys_here.append((" ".join(map(stem, tokens)), False))
+            if len(tokens) > 1:
+                keys_here += [(stem(t), True) for t in tokens if t not in FUNCTION_WORDS and re.search("[а-я]{2}", t)]
+            for key, inside in keys_here:
+                value = rank(freq, number, position, labelled, qualified, inside)
+                found[key] = min(value, found.get(key, value))
     return found
 
 
@@ -109,7 +226,7 @@ def senses_and_note(builder, entry, translation):
     args = [entry["lemma"], translation.get("ru", [])]
     if builder.clean_ru.__code__.co_argcount > 2:
         args.append(entry["pos"])
-    senses = [" ".join(builder.dash(sense).split()) for sense in builder.clean_ru(*args)]
+    senses = [repair(" ".join(builder.dash(sense).split())) for sense in builder.clean_ru(*args)]
     note = builder.dash(builder.fix_words(builder.fix_note(entry, translation.get("note", "").strip())))
     return [sense for sense in senses if sense], note
 
@@ -127,7 +244,7 @@ def attribution(builder_path):
     where = f" ({', '.join(sites)})" if sites else ""
     return f"Based on data from Wiktionary{where} and its contributors" + (
         ", extracted with Wiktextract (Kaikki.org)." if "wiktextract" in line and "kaikki.org" in line else "."
-    )
+    ) + " Word frequencies from wordfreq by Robyn Speer."
 
 
 def write_database(path, articles, builder, meta):
@@ -140,20 +257,28 @@ def write_database(path, articles, builder, meta):
         db.execute(f"PRAGMA user_version = {USER_VERSION}")
         db.executescript(SCHEMA)
         forms = set()
+        answers = {}
         for entry, translation in articles:
             senses, note = senses_and_note(builder, entry, translation)
             if not senses:
                 continue
             number = len(kept) + 1
+            freq = frequency(entry["lemma"], source)
             optional = [entry.get(name) or None for name in ("gender", "plural", "verb_forms", "ipa")]
             db.execute(
-                "INSERT INTO entry VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (number, entry["lemma"], entry["pos"], *optional, note or None, "\n".join(senses)),
+                "INSERT INTO entry VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (number, entry["lemma"], entry["pos"], *optional, note or None, "\n".join(senses), freq),
             )
+            for key, value in reverse_keys(senses, freq).items():
+                answers.setdefault(key, []).append((value, number))
             for word in [entry["lemma"], *entry["forms"]]:
                 forms.update((key, number) for key in keys(word, source) if key)
             kept.append((entry, translation))
         db.executemany("INSERT INTO form VALUES (?, ?)", sorted(forms))
+        db.executemany(
+            "INSERT INTO reverse VALUES (?, ?, ?)",
+            ((key, *answer) for key in sorted(answers) for answer in sorted(answers[key])[:MAX_ANSWERS]),
+        )
         db.executemany("INSERT INTO meta VALUES (?, ?)", {**meta, "entries": str(len(kept))}.items())
         db.commit()
         db.execute("ANALYZE")
@@ -175,6 +300,9 @@ def check(path, kept, builder, count):
         print("form rows:", one("SELECT count(*) FROM form"))
         print("keys:", one("SELECT count(DISTINCT key) FROM form"))
         print("ambiguous keys:", one("SELECT count(*) FROM (SELECT 1 FROM form GROUP BY key HAVING count(*) > 1)"))
+        print("reverse rows:", one("SELECT count(*) FROM reverse"))
+        print("reverse keys:", one("SELECT count(DISTINCT key) FROM reverse"))
+        print("entries without frequency:", one("SELECT count(*) FROM entry WHERE freq = 0"))
         print("size:", os.path.getsize(path))
         print("meta:", dict(db.execute("SELECT key, value FROM meta").fetchall()))
         print("pos:", {r[0]: r[1] for r in db.execute("SELECT pos, count(*) FROM entry GROUP BY pos ORDER BY 2 DESC")})
@@ -190,7 +318,7 @@ def check(path, kept, builder, count):
             entry, translation = kept[number - 1]
             row = db.execute("SELECT * FROM entry WHERE id = ?", (number,)).fetchone()
             expected = ["- " + sense for sense in row["senses"].split("\n")] + ([row["note"]] if row["note"] else [])
-            actual = block_lines(builder.block(entry, translation)[1])
+            actual = [repair(line) for line in block_lines(builder.block(entry, translation)[1])]
             if row["lemma"] != entry["lemma"] or expected != actual:
                 mismatches += 1
                 print("MISMATCH", entry["lemma"], expected, actual)
@@ -203,6 +331,7 @@ def main():
     parser.add_argument("pair_dir")
     parser.add_argument("out_dir")
     parser.add_argument("--check", type=int, default=200, help="random entries to compare with the e-reader edition")
+    parser.add_argument("--built", default=datetime.date.today().isoformat(), help="the app offers an update if this sorts higher")
     args = parser.parse_args()
 
     pair_dir = os.path.abspath(args.pair_dir)
@@ -217,7 +346,7 @@ def main():
     meta = {
         "source": source,
         "target": target,
-        "built": datetime.date.today().isoformat(),
+        "built": args.built,
         "license": "CC BY-SA 4.0",
         "attribution": attribution(os.path.join(pair_dir, "build_full.py")),
     }
