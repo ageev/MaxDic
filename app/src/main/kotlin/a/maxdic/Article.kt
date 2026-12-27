@@ -14,7 +14,7 @@ import android.widget.ScrollView
 import java.util.Locale
 
 /** The card at the bottom of the screen, the same for every way to look a word up. */
-internal fun Context.sheet(actions: SheetActions, content: LinearLayout.() -> Unit): View {
+internal fun Context.sheet(actions: SheetActions, content: LinearLayout.() -> Unit): SheetLayout {
     val column = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         content()
@@ -131,9 +131,12 @@ private fun Context.partOfSpeech(code: String): String {
 }
 
 /** Takes at most a part of the screen height, the rest scrolls. */
-private class LimitedScroll(context: Context) : ScrollView(context) {
+internal class LimitedScroll(context: Context) : ScrollView(context) {
+
+    var share = MAX_SCREEN_SHARE
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val limit = (resources.displayMetrics.heightPixels * MAX_SCREEN_SHARE).toInt()
+        val limit = (resources.displayMetrics.heightPixels * share).toInt()
         val height = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) {
             limit
         } else {

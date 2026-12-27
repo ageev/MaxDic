@@ -6,9 +6,12 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 
 /** Card over the reading app. Never returns a result, so the source text stays untouched. */
 class LookupActivity : Activity() {
+
+    private var opening = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,15 +46,30 @@ class LookupActivity : Activity() {
                 )
             }
         }
-        val found = Dictionaries.find(this, text) ?: return sheet(SheetActions(close = ::finish)) {
+        val found = Dictionaries.find(this, text) ?: return expandable(firstWord(text).take(MAX_SHOWN)) {
             addView(label(firstWord(text).take(MAX_SHOWN), 30f, bold = true).topDp(6))
             addView(label(getString(R.string.not_found), 17f, R.color.muted).topDp(6))
         }
+        return expandable(found.word) { addArticles(found) }
+    }
+
+    /** A card that grows to the full screen and turns into the app with [word] in the search field. */
+    private fun expandable(word: String, content: LinearLayout.() -> Unit): View {
+        lateinit var sheet: SheetLayout
         val open = {
-            startActivity(MainActivity.intent(this, found.word))
-            finish()
+            sheet.expand {
+                opening = true
+                startActivity(MainActivity.intent(this, word, animated = false))
+            }
         }
-        return sheet(SheetActions(open, ::finish)) { addArticles(found) }
+        sheet = sheet(SheetActions(open, ::finish), content)
+        return sheet
+    }
+
+    /** The full card stays until the app covers it. */
+    override fun onStop() {
+        super.onStop()
+        if (opening) finish()
     }
 
     private companion object {

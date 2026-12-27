@@ -1,11 +1,17 @@
 package a.maxdic
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.animation.PathInterpolator
 import android.widget.LinearLayout
 import kotlin.math.abs
 
@@ -17,7 +23,7 @@ internal class SheetActions(val open: (() -> Unit)? = null, val close: () -> Uni
 internal class SheetLayout(context: Context, private val actions: SheetActions) : LinearLayout(context) {
 
     /** The part that scrolls. A finger moves the card only where this has nothing left to scroll. */
-    var scroller: View? = null
+    var scroller: LimitedScroll? = null
 
     private val config = ViewConfiguration.get(context)
     private var velocity: VelocityTracker? = null
@@ -43,10 +49,12 @@ internal class SheetLayout(context: Context, private val actions: SheetActions) 
         raw.recycle()
         when (event.actionMasked) {
             MotionEvent.ACTION_MOVE -> if (dragging || startsDrag(event)) {
-                translationY = (event.rawY - startY).coerceAtLeast(0f)
+                val dy = event.rawY - startY
+                // Upwards the card opens under the finger, without waiting for the end of the swipe.
+                if (-dy > context.dp(DISTANCE_DP)) open() else if (!done) translationY = dy.coerceAtLeast(0f)
             }
             MotionEvent.ACTION_UP -> if (dragging) release(event.rawY - startY) else if (isTap(event)) performClick()
-            MotionEvent.ACTION_CANCEL -> settle()
+            MotionEvent.ACTION_CANCEL -> if (!done) settle()
         }
         return true
     }
@@ -85,6 +93,7 @@ internal class SheetLayout(context: Context, private val actions: SheetActions) 
         event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout()
 
     private fun release(dy: Float) {
+        if (done) return
         val speed = velocity?.run {
             computeCurrentVelocity(1000)
             yVelocity
@@ -111,6 +120,29 @@ internal class SheetLayout(context: Context, private val actions: SheetActions) 
         open()
     }
 
+    /** Grows the card upwards from the bottom until it fills its parent. */
+    fun expand(end: () -> Unit) {
+        scroller?.share = 1f
+        val from = height
+        val top = paddingTop
+        animate().translationY(0f).setDuration(SETTLE_MS)
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = EXPAND_MS
+            interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+            addUpdateListener {
+                val part = it.animatedFraction
+                // The window of the popup may get its full height only after the first frames, so it is read on each one.
+                val full = (parent as? ViewGroup)?.height ?: return@addUpdateListener
+                val bar = rootWindowInsets?.getInsets(WindowInsets.Type.systemBars())?.top ?: 0
+                setPadding(paddingLeft, top + (bar * part).toInt(), paddingRight, paddingBottom)
+                layoutParams = layoutParams.apply { height = from + ((full - from).coerceAtLeast(0) * part).toInt() }
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) = end()
+            })
+        }.start()
+    }
+
     private fun close() {
         if (done) return
         done = true
@@ -121,5 +153,6 @@ internal class SheetLayout(context: Context, private val actions: SheetActions) 
         const val DISTANCE_DP = 56
         const val FLING_FACTOR = 6
         const val SETTLE_MS = 160L
+        const val EXPAND_MS = 260L
     }
 }

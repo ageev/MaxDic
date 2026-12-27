@@ -5,8 +5,10 @@
     <string name="language_title">Язык</string>
     <string name="language_system">Как в системе</string>
 
-    <string name="search_hint">Любая форма слова</string>
+    <string name="search_hint">Слово на любом языке</string>
     <string name="not_found">В словаре нет</string>
+    <string name="similar_words">Такого слова нет. Похожие:</string>
+    <string name="dictionary_outdated">Чтобы искать с русского, обнови словари в настройках.</string>
     <string name="no_dictionaries">Пока нет ни одного словаря. Скачай его в настройках.</string>
     <string name="dictionaries_title">Словари</string>
     <string name="button_add">Добавить из файла</string>

@@ -8,7 +8,9 @@ Offline popup dictionary for reading on Android. Select a word in any app and th
 - Look up a word from the system Translate button or from Share, if you choose MaxDic there.
 - Optional popup right after the selection, with no menu tap.
 - Tap the popup or swipe it up to open the word in the app, swipe it down to close it.
-- Search in the app by any form of a word.
+- Search in the app by any form of a word. The article of the best match appears while you type.
+- Search in both directions: type a Russian word to find its translations.
+- Misspelled words: if there is no such word, the app shows similar ones.
 - Interface in English and Russian. It follows the system language, and you can pick another one in the app.
 
 MaxDic does not store or send what you look up. It goes online in one place only: when you open the list of dictionaries in the settings or download one, it contacts GitHub.
