@@ -85,7 +85,12 @@ REPAIRS = {
     "цинд\ufffd\ufffdнический": "циндинический",
     "психос\ufffd\ufffdазия": "психостазия",
     "полне\ufffd\ufffdь": "полнеть",
+    "пассерinа": "пассерина",
+    "боксiт": "боксит",
 }
+# Latin vowels with a stress mark inside Russian words.
+STRESSED = str.maketrans("áéóúýÁÉÓÚÝ", "аеоууАЕОУУ")
+STRESSED_WORD = re.compile(r"\w*(?:[а-яё][áéóúý]|[áéóúý][а-яё])\w*", re.I)
 
 
 def normalize(text):
@@ -102,10 +107,9 @@ def keys(word, source):
 
 
 def repair(text):
-    if "\ufffd" in text:
-        for damaged, right in REPAIRS.items():
-            text = text.replace(damaged, right)
-    return text
+    for damaged, right in REPAIRS.items():
+        text = text.replace(damaged, right)
+    return STRESSED_WORD.sub(lambda match: match[0].translate(STRESSED), text)
 
 
 @functools.cache
@@ -152,7 +156,7 @@ def split_translations(sense):
     yield part
 
 
-def rank(freq, sense, position, labelled, qualified, inside):
+def rank(freq, sense, position, labelled, qualified, inside, block):
     """Lower is better. One step of the Zipf scale weighs as much as RARITY / SENSE senses."""
     return (
         max(0, 700 - freq) * RARITY // 100
@@ -161,6 +165,7 @@ def rank(freq, sense, position, labelled, qualified, inside):
         + labelled * LABELLED
         + qualified * QUALIFIED
         + inside * INSIDE
+        + min(block, 3) * BLOCK
     )
 
 
@@ -170,9 +175,10 @@ POSITION = 8
 LABELLED = 30  # "(устар.) ...", "(разг.) ..."
 QUALIFIED = 25  # "идти (о дожде)" is not simply "идти"
 INSIDE = 1000  # one word of a longer translation
+BLOCK = 30  # a later part of speech of the headword, English only: "in" is "at home" as an adjective, "house" is a better answer
 
 
-def reverse_keys(senses, freq, target):
+def reverse_keys(senses, freq, target, block=0):
     """{key: best rank} for one entry."""
     letter = LETTERS.get(target, ANY_LETTER)
     found = {}
@@ -194,7 +200,7 @@ def reverse_keys(senses, freq, target):
                         if token not in FUNCTION_WORDS[target] and re.search(letter + "{2}", token)
                     ]
                 for key, inside in keys_here:
-                    value = rank(freq, number, position, labelled, qualified, inside)
+                    value = rank(freq, number, position, labelled, qualified, inside, block)
                     found[key] = min(value, found.get(key, value))
     return found
 
@@ -221,8 +227,9 @@ def read_json(path):
         return json.load(f)
 
 
-def load_translations(folder):
+def load_translations(folder, builder):
     """The same merge as main() of build_full.py: register labels from the second pass replace the senses."""
+    relabel = getattr(builder, "maths_back", lambda old, new: new)  # keeps the label for mathematics, English-Russian only
     found = {}
     for path in sorted(glob.glob(os.path.join(folder, "cache", "*.json"))):
         for row in read_json(path):
@@ -231,12 +238,14 @@ def load_translations(folder):
         for row in read_json(path):
             key = (row["lemma"], row["pos"])
             if key in found and row.get("ru"):
-                found[key] = dict(found[key], ru=row["ru"])
+                found[key] = dict(found[key], ru=relabel(found[key]["ru"], row["ru"]))
     return found
 
 
 def load_articles(builder, lexicon, translations, meta):
     """(lexicon entry, translation) pairs in article order."""
+    main_uses = builder.main.__code__.co_names + builder.main.__code__.co_consts
+    fixes = getattr(builder, "FIXES", {}) if "__all__" in main_uses else {}
     groups = {}
     with open(lexicon, encoding="utf-8") as f:
         for line in f:
@@ -244,24 +253,37 @@ def load_articles(builder, lexicon, translations, meta):
             if meta["source"] == "de" and meta["target"] != "ru":  # a few words came with Russian marks
                 entry["gender"] = GERMAN_ARTICLES.get(entry.get("gender"), entry.get("gender"))
             translation = translations.get((entry["lemma"], entry["pos"]))
+            if translation and not translation.get("ru") and "__all__" in fixes.get(f"{entry['lemma']}|{entry['pos']}", {}):
+                translation = dict(translation, ru=["-"])  # clean_ru() takes the senses from fixes.json
             if translation and translation.get("ru"):
                 groups.setdefault(entry["lemma"], []).append((entry, translation))
     order = {pos: i for i, pos in enumerate(builder.POS_ORDER)}
     for lemma in sorted(groups, key=lambda w: (w.lower(), w)):
         # English keeps the order of Wiktionary, as in the e-reader edition: go is a verb first, cat is a noun first.
-        in_order = meta["source"] == "en"
-        yield from groups[lemma] if in_order else sorted(groups[lemma], key=lambda pair: order.get(pair[0]["pos"], 99))
+        if meta["source"] != "en":
+            groups[lemma].sort(key=lambda pair: order.get(pair[0]["pos"], 99))
+        elif "isupper" in main_uses and len(lemma) > 1 and lemma.isupper():  # FBI: the plain sense before the joke
+            groups[lemma].sort(key=lambda pair: starts_with_label(builder, *pair))
+        yield from groups[lemma]
 
 
-def senses_and_note(builder, entry, translation):
+def clean(builder, entry, translation):
     args = [entry["lemma"], translation.get("ru", [])]
     if builder.clean_ru.__code__.co_argcount > 2:
         args.append(entry["pos"])
-    senses = [repair(" ".join(builder.dash(sense).split())) for sense in builder.clean_ru(*args)]
+    return builder.clean_ru(*args)
+
+
+def starts_with_label(builder, entry, translation):
+    return (clean(builder, entry, translation) or ["("])[0].startswith("(")
+
+
+def senses_and_note(builder, entry, translation):
+    senses = [repair(" ".join(builder.dash(sense).split())) for sense in clean(builder, entry, translation)]
     note = translation.get("note", "").strip()
     if "fix_note" in builder.block.__code__.co_names:  # the English editions do not use it
         note = builder.fix_note(entry, note)
-    note = builder.dash(builder.fix_words(note))
+    note = repair(builder.dash(builder.fix_words(note)))
     return [sense for sense in senses if sense], note
 
 
@@ -292,6 +314,7 @@ def write_database(path, articles, builder, meta):
         db.executescript(SCHEMA)
         forms = set()
         answers = {}
+        blocks = {}  # headword: entries so far
         for entry, translation in articles:
             senses, note = senses_and_note(builder, entry, translation)
             if not senses:
@@ -304,7 +327,9 @@ def write_database(path, articles, builder, meta):
                 "INSERT INTO entry VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (number, entry["lemma"], entry["pos"], *optional, note or None, "\n".join(senses), freq),
             )
-            for key, value in reverse_keys(senses, freq, meta["target"]).items():
+            block = blocks.get(entry["lemma"], 0) if source == "en" else 0  # only English keeps the order of Wiktionary
+            blocks[entry["lemma"]] = block + 1
+            for key, value in reverse_keys(senses, freq, meta["target"], block).items():
                 answers.setdefault(key, []).append((value, number))
             for word in [entry["lemma"], *entry["forms"]]:
                 forms.update((key, number) for key in keys(word, source) if key)
@@ -393,7 +418,7 @@ def main():
     draft = path + ".tmp"
     if os.path.exists(draft):
         os.remove(draft)
-    articles = load_articles(builder, lexicon, load_translations(translations), meta)
+    articles = load_articles(builder, lexicon, load_translations(translations, builder), meta)
     kept = write_database(draft, articles, builder, meta)
     if not check(draft, kept, builder, args.check):
         sys.exit("the database differs from the e-reader edition, not saved")
