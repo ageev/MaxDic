@@ -1,0 +1,26 @@
+MaxDic translates words while you read. Select a word in any app, and the article opens over the page. No ads, no analytics, no account.
+
+<b>Dictionaries</b>
+<ul>
+<li>English and German to Russian, Polish and Turkish</li>
+<li>French, Italian and Spanish to Russian</li>
+</ul>
+The app comes without dictionaries. You download the ones you need in the settings, or add a file. After that no connection is needed.
+
+<b>What it can do</b>
+<ul>
+<li>Look a word up from the selection menu, from the system Translate button or from Share</li>
+<li>Show the popup right after the selection, with no menu tap (optional)</li>
+<li>Find a word by any of its forms and show similar words if it is misspelled</li>
+<li>Search in both directions: type a word of either language, with or without accents</li>
+<li>Pronunciation, gender, plural and verb forms, usage labels</li>
+<li>Interface in English and Russian</li>
+</ul>
+
+<b>Accessibility service</b>
+The popup right after the selection uses an accessibility service. It is off until you turn it on, and everything else works without it. The service receives only the event that the text selection changed, with the text of the block where you select a word. It cannot read the rest of the screen or press anything, and it skips input fields and passwords.
+
+<b>Privacy</b>
+The words you look up are not stored and never leave the phone. MaxDic goes online only when you open the list of dictionaries or download one, and then only to GitHub.
+
+The dictionaries are derived from Wiktionary and are available under CC BY-SA 4.0.

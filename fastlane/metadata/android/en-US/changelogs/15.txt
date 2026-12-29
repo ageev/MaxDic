@@ -1,0 +1,3 @@
+- Search from Polish and Turkish too, with or without accents.
+- New English-Russian dictionary: download it in the settings.
+- Release build instead of a debug build. It installs over the old version.

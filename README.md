@@ -8,7 +8,7 @@ Offline popup dictionary for reading on Android. Select a word in any app, and t
 
 | Popup over a book | Search | Settings |
 |---|---|---|
-| ![Popup with a translation over a page in the browser](docs/popup-en.png) | ![Search with the article of the best match](docs/search-en.png) | ![Settings with the dictionaries and the popup switch](docs/settings-en.png) |
+| ![Popup with a translation over a page in the browser](fastlane/metadata/android/en-US/images/phoneScreenshots/1_popup.png) | ![Search with the article of the best match](fastlane/metadata/android/en-US/images/phoneScreenshots/2_search.png) | ![Settings with the dictionaries and the popup switch](fastlane/metadata/android/en-US/images/phoneScreenshots/3_settings.png) |
 
 ## Install
 
@@ -52,7 +52,7 @@ MaxDic does not store or send what you look up. It goes online only when you ope
 
 ## For developers
 
-Build the app with JDK 17 and Android SDK 37:
+Build the app with JDK 21 and Android SDK 37:
 
 ```
 ./gradlew :app:assembleDebug

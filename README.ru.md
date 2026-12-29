@@ -8,7 +8,7 @@
 
 | Карточка поверх книги | Поиск | Настройки |
 |---|---|---|
-| ![Карточка с переводом поверх страницы в браузере](docs/popup-ru.png) | ![Поиск со статьёй лучшего совпадения](docs/search-ru.png) | ![Настройки: словари и карточка по выделению](docs/settings-ru.png) |
+| ![Карточка с переводом поверх страницы в браузере](fastlane/metadata/android/ru/images/phoneScreenshots/1_popup.png) | ![Поиск со статьёй лучшего совпадения](fastlane/metadata/android/ru/images/phoneScreenshots/2_search.png) | ![Настройки: словари и карточка по выделению](fastlane/metadata/android/ru/images/phoneScreenshots/3_settings.png) |
 
 ## Установка
 
@@ -52,7 +52,7 @@ MaxDic не сохраняет и никуда не отправляет сло�
 
 ## Для разработчиков
 
-Сборка приложения, нужны JDK 17 и Android SDK 37:
+Сборка приложения, нужны JDK 21 и Android SDK 37:
 
 ```
 ./gradlew :app:assembleDebug
