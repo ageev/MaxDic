@@ -34,6 +34,9 @@ class SettingsActivity : Activity() {
     private var loading: String? = null
     private var progress: TextView? = null
 
+    private lateinit var serviceSwitch: Switch
+    private lateinit var serviceState: TextView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -63,6 +66,18 @@ class SettingsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refresh()
+        // A shortcut turns the service on or off while this screen stays open.
+        SelectionService.onStateChanged = ::showServiceState
+    }
+
+    override fun onPause() {
+        super.onPause()
+        SelectionService.onStateChanged = null
+    }
+
+    private fun showServiceState() {
+        serviceSwitch.isChecked = SelectionService.running
+        serviceState.setText(if (SelectionService.running) R.string.service_on else R.string.service_off)
     }
 
     private fun refresh() {
@@ -72,14 +87,16 @@ class SettingsActivity : Activity() {
 
         group(R.string.group_reading, R.string.service_hint) {
             // Only the system can turn the service on or off, so the switch just shows its state.
-            val switch = Switch(context).apply {
-                isChecked = SelectionService.running
+            serviceSwitch = Switch(context).apply {
                 isClickable = false
                 isFocusable = false
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
-            val state = getString(if (SelectionService.running) R.string.service_on else R.string.service_off)
-            row(getString(R.string.service_title), state, switch) { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            serviceState = label("", 14f, R.color.muted)
+            row(getString(R.string.service_title), serviceState, serviceSwitch) {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+            showServiceState()
         }
 
         group(R.string.group_app) {
@@ -160,7 +177,10 @@ class SettingsActivity : Activity() {
         if (hint != null) content.addView(label(getString(hint), 13f, R.color.muted).apply { padDp(16, 0) }.topDp(8))
     }
 
-    private fun LinearLayout.row(title: String, detail: String? = null, end: View? = null, action: (() -> Unit)? = null) {
+    private fun LinearLayout.row(title: String, detail: String? = null, end: View? = null, action: (() -> Unit)? = null): Unit =
+        row(title, detail?.let { label(it, 14f, R.color.muted) }, end, action)
+
+    private fun LinearLayout.row(title: String, detail: TextView?, end: View?, action: (() -> Unit)?) {
         if (childCount > 0) {
             val line = View(context).apply { setBackgroundColor(getColor(R.color.divider)) }
             val size = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
@@ -169,7 +189,7 @@ class SettingsActivity : Activity() {
         val texts = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(label(title, 17f))
-            if (detail != null) addView(label(detail, 14f, R.color.muted).topDp(2))
+            if (detail != null) addView(detail.topDp(2))
         }
         val row = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL

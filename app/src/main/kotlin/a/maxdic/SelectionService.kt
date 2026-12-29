@@ -32,6 +32,7 @@ class SelectionService : AccessibilityService() {
 
     override fun onServiceConnected() {
         running = true
+        onStateChanged?.invoke()
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
@@ -39,6 +40,7 @@ class SelectionService : AccessibilityService() {
         main.removeCallbacksAndMessages(null)
         parts.clear()
         hide()
+        onStateChanged?.invoke()
         return false
     }
 
@@ -162,6 +164,9 @@ class SelectionService : AccessibilityService() {
         @Volatile
         var running = false
             private set
+
+        /** Called on the main thread when the service was turned on or off, for example with a shortcut. */
+        var onStateChanged: (() -> Unit)? = null
 
         private const val SETTLE_MS = 120L
         private const val MAX_SELECTION = 200
